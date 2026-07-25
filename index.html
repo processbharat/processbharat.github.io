@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Process Bharat | चीजें कैसे बनती हैं?</title>
+
+  <meta name="description" content="Process Bharat पर जानिए रोजमर्रा की चीजें, खाना, मशीनें और फैक्ट्री प्रोडक्ट्स कैसे बनाए जाते हैं।">
+  <meta name="keywords" content="Process Bharat, How Things Are Made, Factory Process Hindi, Manufacturing Process, चीजें कैसे बनती हैं">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #080b0f;
+      color: #ffffff;
+      line-height: 1.6;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* HEADER */
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(8, 11, 15, 0.96);
+      border-bottom: 1px solid #252a31;
+      backdrop-filter: blur(10px);
+    }
+
+    .navbar {
+      max-width: 1200px;
+      margin: auto;
+      height: 72px;
+      padding: 0 25px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .logo span {
+      color: #ff6b00;
+    }
+
+    nav {
+      display: flex;
+      gap: 25px;
+      align-items: center;
+    }
+
+    nav a {
+      color: #c7cbd1;
+      font-size: 14px;
+      font-weight: 600;
+      transition: .3s;
+    }
+
+    nav a:hover {
+      color: #ff6b00;
+    }
+
+    /* HERO */
+
+    .hero {
+      min-height: 520px;
+      display: flex;
+      align-items: center;
+      background:
+        radial-gradient(circle at 75% 30%, rgba(255,107,0,.16), transparent 30%),
+        linear-gradient(135deg, #080b0f, #10151b);
+      border-bottom: 1px solid #20252c;
+    }
+
+    .hero-content {
+      width: 100%;
+      max-width: 1200px;
+      margin: auto;
+      padding: 80px 25px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 7px 13px;
+      border: 1px solid #ff6b00;
+      color: #ff6b00;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      max-width: 800px;
+      font-size: clamp(40px, 7vw, 76px);
+      line-height: 1.05;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 span {
+      color: #ff6b00;
+    }
+
+    .hero p {
+      max-width: 650px;
+      color: #aeb4bc;
+      font-size: 18px;
+      margin-bottom: 30px;
+    }
+
+    .button {
+      display: inline-block;
+      padding: 13px 22px;
+      background: #ff6b00;
+      color: white;
+      border-radius: 6px;
+      font-weight: bold;
+      transition: .3s;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      background: #ff7b1a;
+    }
+
+    /* MAIN */
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 65px 25px;
+    }
+
+    .section-head {
+      margin-bottom: 30px;
+    }
+
+    .section-head small {
+      color: #ff6b00;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .section-head h2 {
+      font-size: 32px;
+      margin-top: 5px;
+    }
+
+    /* CATEGORY */
+
+    .categories {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+    }
+
+    .category {
+      padding: 25px 20px;
+      border-radius: 10px;
+      background: #11161c;
+      border: 1px solid #242a31;
+      transition: .3s;
+    }
+
+    .category:hover {
+      border-color: #ff6b00;
+      transform: translateY(-4px);
+    }
+
+    .category-icon {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .category h3 {
+      font-size: 17px;
+    }
+
+    .category p {
+      color: #89919b;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    /* ARTICLES */
+
+    .articles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    .card {
+      overflow: hidden;
+      border-radius: 12px;
+      background: #11161c;
+      border: 1px solid #242a31;
+      transition: .3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: #3c434c;
+    }
+
+    .thumbnail {
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 55px;
+      background:
+        linear-gradient(135deg, #202731, #0e1217);
+      border-bottom: 1px solid #242a31;
+    }
+
+    .card-content {
+      padding: 20px;
+    }
+
+    .card-label {
+      color: #ff6b00;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .card h3 {
+      font-size: 20px;
+      line-height: 1.35;
+      margin: 8px 0;
+    }
+
+    .card p {
+      color: #9299a2;
+      font-size: 14px;
+    }
+
+    .read {
+      display: inline-block;
+      color: #ff6b00;
+      font-weight: bold;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    /* YOUTUBE */
+
+    .youtube-section {
+      background: #10151b;
+      border-top: 1px solid #222831;
+      border-bottom: 1px solid #222831;
+    }
+
+    .youtube-box {
+      max-width: 1200px;
+      margin: auto;
+      padding: 70px 25px;
+      text-align: center;
+    }
+
+    .youtube-box h2 {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .youtube-box p {
+      max-width: 650px;
+      margin: auto auto 25px;
+      color: #9ba2ab;
+    }
+
+    /* ABOUT */
+
+    .about {
+      max-width: 800px;
+    }
+
+    .about p {
+      color: #a6adb6;
+      margin-top: 15px;
+    }
+
+    /* FOOTER */
+
+    footer {
+      border-top: 1px solid #252a31;
+      background: #06080b;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: auto;
+      padding: 45px 25px;
+      display: flex;
+      justify-content: space-between;
+      gap: 30px;
+    }
+
+    .footer-brand p {
+      color: #7e858e;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      color: #9ba2ab;
+      font-size: 13px;
+    }
+
+    .copyright {
+      max-width: 1200px;
+      margin: auto;
+      padding: 18px 25px;
+      color: #666e78;
+      font-size: 12px;
+      border-top: 1px solid #171b20;
+    }
+
+    /* MOBILE */
+
+    @media(max-width: 850px) {
+
+      nav {
+        display: none;
+      }
+
+      .categories {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .articles {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero {
+        min-height: 450px;
+      }
+
+    }
+
+    @media(max-width: 600px) {
+
+      .navbar {
+        height: 62px;
+        padding: 0 18px;
+      }
+
+      .logo {
+        font-size: 21px;
+      }
+
+      .hero-content {
+        padding: 65px 18px;
+      }
+
+      .hero p {
+        font-size: 16px;
+      }
+
+      .container {
+        padding: 50px 18px;
+      }
+
+      .categories {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .articles {
+        grid-template-columns: 1fr;
+      }
+
+      .thumbnail {
+        height: 210px;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+      }
+
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="navbar">
+
+    <a class="logo" href="#">
+      PROCESS <span>BHARAT</span>
+    </a>
+
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#categories">Categories</a>
+      <a href="#latest">Latest</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+  </div>
+</header>
+
+
+<section class="hero" id="home">
+
+  <div class="hero-content">
+
+    <div class="tag">HOW INDIA MAKES IT</div>
+
+    <h1>
+      चीजें आखिर <span>बनती कैसे हैं?</span>
+    </h1>
+
+    <p>
+      खेत से फैक्ट्री और फैक्ट्री से आपके घर तक — जानिए रोज इस्तेमाल
+      होने वाली चीजों के पीछे छिपी असली प्रक्रिया, मशीनें और विज्ञान।
+    </p>
+
+    <a href="#latest" class="button">
+      Explore Processes →
+    </a>
+
+  </div>
+
+</section>
+
+
+<section class="container" id="categories">
+
+  <div class="section-head">
+    <small>EXPLORE</small>
+    <h2>Process Categories</h2>
+  </div>
+
+  <div class="categories">
+
+    <div class="category">
+      <div class="category-icon">🏭</div>
+      <h3>Factory Process</h3>
+      <p>फैक्ट्रियों में चीजें कैसे बनाई जाती हैं।</p>
+    </div>
+
+    <div class="category">
+      <div class="category-icon">🍞</div>
+      <h3>Food Process</h3>
+      <p>हमारा खाना खेत से पैकेट तक कैसे पहुंचता है।</p>
+    </div>
+
+    <div class="category">
+      <div class="category-icon">⚙️</div>
+      <h3>Technology</h3>
+      <p>मशीनों और आधुनिक तकनीक के पीछे की प्रक्रिया।</p>
+    </div>
+
+    <div class="category">
+      <div class="category-icon">🌾</div>
+      <h3>Agriculture</h3>
+      <p>खेती से लेकर प्रोसेसिंग तक की पूरी यात्रा।</p>
+    </div>
+
+  </div>
+
+</section>
+
+
+<section class="container" id="latest">
+
+  <div class="section-head">
+    <small>NEW STORIES</small>
+    <h2>Latest Processes</h2>
+  </div>
+
+
+  <div class="articles">
+
+    <article class="card">
+
+      <div class="thumbnail">🥛</div>
+
+      <div class="card-content">
+
+        <span class="card-label">Food Process</span>
+
+        <h3>अमूल का दूध फैक्ट्री में कैसे तैयार होता है?</h3>
+
+        <p>
+          गांव से इकट्ठा हुए दूध से लेकर टेस्टिंग, पाश्चुरीकरण,
+          पैकिंग और कोल्ड स्टोरेज तक की पूरी प्रक्रिया।
+        </p>
+
+        <span class="read">पूरा Process पढ़ें →</span>
+
+      </div>
+
+    </article>
+
+
+    <article class="card">
+
+      <div class="thumbnail">🪥</div>
+
+      <div class="card-content">
+
+        <span class="card-label">Factory Process</span>
+
+        <h3>टूथपेस्ट आखिर बनाया कैसे जाता है?</h3>
+
+        <p>
+          मिनरल्स और दूसरे ingredients से लेकर mixing,
+          filling और toothpaste tube packing तक।
+        </p>
+
+        <span class="read">पूरा Process पढ़ें →</span>
+
+      </div>
+
+    </article>
+
+
+    <article class="card">
+
+      <div class="thumbnail">🍞</div>
+
+      <div class="card-content">
+
+        <span class="card-label">Food Process</span>
+
+        <h3>फैक्ट्री में ब्रेड कैसे बनाई जाती है?</h3>
+
+        <p>
+          गेहूं के खेत से शुरू होकर flour, dough,
+          fermentation और industrial baking तक का सफर।
+        </p>
+
+        <span class="read">पूरा Process पढ़ें →</span>
+
+      </div>
+
+    </article>
+
+
+    <article class="card">
+
+      <div class="thumbnail">🧂</div>
+
+      <div class="card-content">
+
+        <span class="card-label">Food Process</span>
+
+        <h3>नमक समुद्र से आपके घर तक कैसे पहुंचता है?</h3>
+
+        <p>
+          समुद्री पानी से salt crystals बनने और उनकी
+          factory processing की कहानी।
+        </p>
+
+        <span class="read">पूरा Process पढ़ें →</span>
+
+      </div>
+
+    </article>
+
+
+    <article class="card">
+
+      <div class="thumbnail">♻️</div>
+
+      <div class="card-content">
+
+        <span class="card-label">Technology</span>
+
+        <h3>प्लास्टिक से डीजल जैसा ईंधन कैसे बनता है?</h3>
+
+        <p>
+          Pyrolysis reactor में बिना oxygen प्लास्टिक को
+          गर्म करने पर आखिर क्या होता है?
+        </p>
+
+        <span class="read">पूरा Process पढ़ें →</span>
+
+      </div>
+
+    </article>
+
+
+    <article class="card">
+
+      <div class="thumbnail">🍯</div>
+
+      <div class="card-content">
+
+        <span class="card-label">Natural Process</span>
+
+        <h3>मधुमक्खियां शहद कैसे बनाती हैं?</h3>
+
+        <p>
+          फूलों के nectar से लेकर honeycomb और
+          commercial honey processing तक की यात्रा।
+        </p>
+
+        <span class="read">पूरा Process पढ़ें →</span>
+
+      </div>
+
+    </article>
+
+  </div>
+
+</section>
+
+
+<section class="youtube-section">
+
+  <div class="youtube-box">
+
+    <h2>देखिए Process Bharat 🎬</h2>
+
+    <p>
+      Manufacturing, factories, food और technology की
+      fascinating दुनिया को वीडियो में आसान हिंदी में समझिए।
+    </p>
+
+    <a href="#" class="button">
+      YouTube Channel →
+    </a>
+
+  </div>
+
+</section>
+
+
+<section class="container" id="about">
+
+  <div class="section-head">
+    <small>WHO WE ARE</small>
+    <h2>Process Bharat के बारे में</h2>
+  </div>
+
+  <div class="about">
+
+    <p>
+      Process Bharat एक educational platform है जहां हम यह समझने
+      की कोशिश करते हैं कि हमारे आसपास मौजूद चीजें आखिर बनती कैसे हैं।
+    </p>
+
+    <p>
+      खेती, factories, food processing, technology और manufacturing
+      की जटिल प्रक्रियाओं को आसान हिंदी में समझाना हमारा उद्देश्य है।
+    </p>
+
+  </div>
+
+</section>
+
+
+<footer id="contact">
+
+  <div class="footer-inner">
+
+    <div class="footer-brand">
+
+      <div class="logo">
+        PROCESS <span>BHARAT</span>
+      </div>
+
+      <p>
+        चीजों के पीछे छिपी प्रक्रिया को जानिए।
+      </p>
+
+    </div>
+
+    <div class="footer-links">
+
+      <a href="#">About</a>
+      <a href="#">Contact</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Disclaimer</a>
+
+    </div>
+
+  </div>
+
+  <div class="copyright">
+    © 2026 Process Bharat. All Rights Reserved.
+  </div>
+
+</footer>
+
+</body>
+</html>
