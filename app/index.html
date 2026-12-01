@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#080b0f">
+  <title>Process Bharat: AI वीडियो मेकर</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">PROCESS <span>BHARAT</span></div>
+    <button id="demoBtn" class="ghost small">Demo भरें</button>
+  </header>
+
+  <nav class="steps" id="steps">
+    <button data-step="1"><b>1</b><span>Timestamp</span></button>
+    <button data-step="2"><b>2</b><span>Prompt</span></button>
+    <button data-step="3"><b>3</b><span>Scene Plan</span></button>
+    <button data-step="4"><b>4</b><span>Images</span></button>
+    <button data-step="5"><b>5</b><span>Video</span></button>
+  </nav>
+
+  <main>
+    <!-- STEP 1 -->
+    <section class="step" data-step="1">
+      <h2>Voiceover के timestamps डालें</h2>
+      <p class="muted">SRT, VTT या "00:03 - 00:07 text" जैसी lines, कुछ भी चलेगा।</p>
+
+      <details class="help">
+        <summary>Timestamp कहाँ से लाएँ? (मुफ़्त)</summary>
+        <ol>
+          <li><b>YouTube Studio:</b> voiceover को एक unlisted video में upload करें (काली screen भी चलेगी)।
+            कुछ देर बाद <i>Subtitles</i> में हिंदी auto-captions बन जाते हैं। वहाँ से <b>.srt</b> download करें।</li>
+          <li><b>Google AI Studio (Gemini):</b> audio upload करें और लिखें:
+            <i>"इस audio का हिंदी transcript SRT format में दो, हर line 2-4 सेकंड की"</i>।</li>
+          <li>कोई भी Whisper / subtitle website जो <b>.srt</b> देती हो।</li>
+        </ol>
+        <p>Word-by-word captions के लिए हर line के अंदर शब्दों का समय app खुद बाँट देता है।</p>
+      </details>
+
+      <label class="field">
+        <span>Timestamps paste करें</span>
+        <textarea id="srtInput" rows="9" placeholder="1&#10;00:00:00,000 --> 00:00:03,400&#10;हर सुबह करोड़ों लोग ब्रेड खाते हैं&#10;&#10;2&#10;00:00:03,400 --> ..."></textarea>
+      </label>
+      <div class="row2">
+        <label class="filebtn">📄 .srt / .vtt file<input id="srtFile" type="file" accept=".srt,.vtt,.txt,text/plain"></label>
+        <label class="filebtn">🎙️ Voiceover audio<input id="audioFile" type="file" accept="audio/*,video/mp4"></label>
+      </div>
+      <div id="srtSummary" class="summary"></div>
+      <audio id="audio" preload="auto"></audio>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="step" data-step="2" hidden>
+      <h2>Master Prompt</h2>
+      <p class="muted">इसे copy करके Claude (या ChatGPT/Gemini) में paste करें। जवाब में एक JSON आएगा।</p>
+      <label class="field"><span>Video का विषय</span>
+        <input id="topic" type="text" placeholder="जैसे: ब्रेड कैसे बनती है">
+      </label>
+      <div class="row2">
+        <label class="field"><span>Style</span><select id="style"></select></label>
+        <label class="field"><span>Format</span>
+          <select id="aspect">
+            <option value="9:16">9:16 Shorts / Reels</option>
+            <option value="16:9">16:9 YouTube</option>
+          </select>
+        </label>
+      </div>
+      <textarea id="promptOut" rows="10" readonly></textarea>
+      <div class="row2">
+        <button id="copyPrompt" class="primary">📋 Prompt Copy</button>
+        <a class="button" href="https://claude.ai/new" target="_blank" rel="noopener">Claude खोलें ↗</a>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="step" data-step="3" hidden>
+      <h2>Claude का जवाब paste करें</h2>
+      <p class="muted">पूरा जवाब paste कर दें, ```json वाला हिस्सा app खुद निकाल लेगा।</p>
+      <textarea id="planInput" rows="12" placeholder='{"title": "...", "scenes": [ ... ]}'></textarea>
+      <button id="parsePlan" class="primary block">🎬 Scenes बनाओ</button>
+      <div id="planMsg"></div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="step" data-step="4" hidden>
+      <div class="bar-head">
+        <h2>Scenes</h2>
+        <span id="imgCount" class="pill">0/0</span>
+      </div>
+      <p class="muted">हर scene का prompt copy करें, बाहर image बनाएँ (Gemini, ChatGPT, Ideogram…), फिर Attach करें।</p>
+      <button id="copyAllPrompts" class="block">📋 सभी image prompts एक साथ copy</button>
+      <div id="cards" class="cards"></div>
+    </section>
+
+    <!-- STEP 5 -->
+    <section class="step" data-step="5" hidden>
+      <div class="player">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div class="scrub">
+        <button id="play" class="round" aria-label="Play">▶</button>
+        <input id="seek" type="range" min="0" max="1000" value="0">
+        <span id="clock">0:00.0</span>
+      </div>
+      <div class="opts">
+        <label class="field"><span>Quality</span>
+          <select id="quality">
+            <option value="720">720p (तेज़)</option>
+            <option value="1080">1080p (धीमा)</option>
+          </select>
+        </label>
+        <label class="field"><span>FPS</span>
+          <select id="fps"><option>24</option><option selected>30</option></select>
+        </label>
+        <label class="check"><input id="optCaptions" type="checkbox" checked> Captions</label>
+        <label class="check"><input id="optWatermark" type="checkbox" checked> Watermark</label>
+      </div>
+      <button id="exportBtn" class="primary block">⬇ MP4 Export (phone पर ही)</button>
+      <div id="exportBox" class="progress" hidden>
+        <div class="pbar"><div id="pbarFill"></div></div>
+        <p id="exportStatus" class="muted"></p>
+        <button id="cancelExport" class="small">Cancel</button>
+      </div>
+      <div id="resultBox" class="result" hidden>
+        <video id="resultVideo" controls playsinline></video>
+        <div class="row2">
+          <a id="downloadLink" class="button primary" download>⬇ Download</a>
+          <button id="shareBtn">📤 Share</button>
+        </div>
+        <p id="resultInfo" class="muted"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="nextbar">
+    <button id="prevBtn" class="ghost">← पीछे</button>
+    <button id="nextBtn" class="primary">आगे →</button>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <input id="hiddenImg" type="file" accept="image/*" hidden>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
