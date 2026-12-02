@@ -103,7 +103,21 @@ function applyTimestamps(text, save = true) {
       ${state.cues.length > 3 ? '<li>…</li>' : ''}</ul>`;
   }
   if (save) store.set('srt', text);
+  checkSync();
   markDone();
+}
+
+// SRT और voiceover की लंबाई मिलाओ: गलत SRT होगी तो video आवाज़ से नहीं मिलेगा
+function checkSync() {
+  const box = $('srtWarn');
+  const a = renderer.audioDuration || 0;
+  const s = state.cues.length ? state.cues[state.cues.length - 1].end : 0;
+  if (!a || !s || Math.abs(a - s) <= 2) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `⚠️ <b>SRT और voiceover मेल नहीं खाते।</b><br>
+    Voiceover: <b>${fmtClock(a)}</b> · SRT का आख़िरी समय: <b>${fmtClock(s)}</b><br>
+    ${s < a ? 'SRT छोटी है, शायद किसी और audio की है या अधूरी है।' : 'SRT voiceover से लंबी है, शायद किसी और audio की है।'}
+    इसी voiceover की सही SRT डालें, वरना scenes आवाज़ से आगे-पीछे चलेंगे।`;
 }
 $('srtInput').addEventListener('input', (e) => applyTimestamps(e.target.value));
 $('srtFile').addEventListener('change', async (e) => {
@@ -124,7 +138,7 @@ function setAudio(blob, name) {
   renderer.audioDuration = 0;
   setFileLabel($('audioFile'), blob ? `🎙️ ${name || 'Voiceover'} ✓` : '🎙️ Voiceover audio');
 }
-audio.addEventListener('loadedmetadata', () => { renderer.audioDuration = Number.isFinite(audio.duration) ? audio.duration : 0; });
+audio.addEventListener('loadedmetadata', () => { renderer.audioDuration = Number.isFinite(audio.duration) ? audio.duration : 0; checkSync(); });
 $('audioFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
