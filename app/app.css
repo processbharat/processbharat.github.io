@@ -154,3 +154,10 @@ button:disabled { opacity: .45; }
   background: #fff; color: #000; font-weight: 700; padding: 10px 18px; border-radius: 99px; z-index: 50;
   font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.4); max-width: 90vw; text-align: center;
 }
+
+/* v2: image cards */
+.card .media.navy { aspect-ratio: 1 / 1; background: #16243f; }
+.card .media img.cut { object-fit: contain; padding: 12px; }
+.card .btns.two { grid-template-columns: 1fr 1fr; }
+.small-note { font-size: 12px; margin-top: -6px; }
+.filebtn.primary { color: #000; }

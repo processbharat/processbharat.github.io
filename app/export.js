@@ -48,10 +48,11 @@ async function del(ff, name) { try { await ff.deleteFile(name); } catch { /* ign
  * @param {number} o.duration seconds
  * @param {number} o.fps
  * @param {Blob|null} o.audio voiceover
+ * @param {Blob|null} o.music optional music bed (looped, 20 dB under the voice)
  * @param {(msg:string, frac:number)=>void} o.onStatus
  * @param {()=>boolean} o.isCancelled
  */
-export async function exportMP4({ drawFrame, canvas, duration, fps, audio, onStatus, isCancelled, chunkSeconds = 5 }) {
+export async function exportMP4({ drawFrame, canvas, duration, fps, audio, music = null, onStatus, isCancelled, chunkSeconds = 5 }) {
   const ff = await getFFmpeg(onStatus);
   const total = Math.ceil(duration * fps);
   const perChunk = Math.max(1, Math.round(chunkSeconds * fps));
@@ -84,22 +85,34 @@ export async function exportMP4({ drawFrame, canvas, duration, fps, audio, onSta
     }
 
     check();
-    onStatus('Video जोड़ा जा रहा है + आवाज़…', 0.96);
+    onStatus('Video जोड़ा जा रहा है + आवाज़ (-14 LUFS)…', 0.96);
     await ff.writeFile('list.txt', new TextEncoder().encode(segs.map((s) => `file '${s}'`).join('\n')));
     const args = ['-f', 'concat', '-safe', '0', '-i', 'list.txt'];
-    let audioName = null;
-    if (audio) {
-      const ext = (audio.type.split('/')[1] || 'mp3').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'mp3';
-      audioName = `voice.${ext}`;
-      await ff.writeFile(audioName, new Uint8Array(await audio.arrayBuffer()));
-      args.push('-i', audioName, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '160k');
+    const tmpAudio = [];
+    const addAudio = async (blob, name, loop) => {
+      const ext = (blob.type.split('/')[1] || 'mp3').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'mp3';
+      const file = `${name}.${ext}`;
+      await ff.writeFile(file, new Uint8Array(await blob.arrayBuffer()));
+      tmpAudio.push(file);
+      if (loop) args.push('-stream_loop', '-1');
+      args.push('-i', file);
+    };
+    if (audio) await addAudio(audio, 'voice', false);
+    if (music) await addAudio(music, 'music', true);
+    // voice up front, music bed 20 dB under it, master to -14 LUFS / -1 dBTP
+    const norm = 'loudnorm=I=-14:TP=-1.0:LRA=7';
+    if (audio && music) {
+      args.push('-filter_complex', `[2:a]volume=-20dB[m];[1:a][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,${norm}[a]`, '-map', '0:v', '-map', '[a]');
+    } else if (audio || music) {
+      args.push('-map', '0:v', '-map', '1:a', '-af', norm);
     }
+    if (audio || music) args.push('-c:a', 'aac', '-b:a', '192k', '-ar', '48000');
     args.push('-c:v', 'copy', '-t', duration.toFixed(3), '-movflags', '+faststart', 'out.mp4');
     const code = await ff.exec(args);
     if (code !== 0) throw new Error('final join fail');
     const out = await ff.readFile('out.mp4');
     await del(ff, 'out.mp4');
-    if (audioName) await del(ff, audioName);
+    for (const f of tmpAudio) await del(ff, f);
     return new Blob([out.buffer], { type: 'video/mp4' });
   } finally {
     if (ffmpeg) {

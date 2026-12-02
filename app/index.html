@@ -8,7 +8,7 @@
   <title>Process Bharat: AI वीडियो मेकर</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+Devanagari:wght@400;700;800;900&family=Permanent+Marker&family=Teko:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -53,6 +53,7 @@
       </div>
       <div id="srtSummary" class="summary"></div>
       <audio id="audio" preload="auto"></audio>
+      <audio id="music" preload="auto" loop></audio>
     </section>
 
     <!-- STEP 2 -->
@@ -62,15 +63,8 @@
       <label class="field"><span>Video का विषय</span>
         <input id="topic" type="text" placeholder="जैसे: ब्रेड कैसे बनती है">
       </label>
-      <div class="row2">
-        <label class="field"><span>Style</span><select id="style"></select></label>
-        <label class="field"><span>Format</span>
-          <select id="aspect">
-            <option value="9:16">9:16 Shorts / Reels</option>
-            <option value="16:9">16:9 YouTube</option>
-          </select>
-        </label>
-      </div>
+      <label class="field"><span>Caption की भाषा</span><select id="lang"></select></label>
+      <p class="muted">Style fixed है: diorama look, cut-out objects, camera moves और keyword captions। सारे फ़ैसले Claude लेगा, app वैसा ही बनाएगा।</p>
       <textarea id="promptOut" rows="10" readonly></textarea>
       <div class="row2">
         <button id="copyPrompt" class="primary">📋 Prompt Copy</button>
@@ -90,11 +84,15 @@
     <!-- STEP 4 -->
     <section class="step" data-step="4" hidden>
       <div class="bar-head">
-        <h2>Scenes</h2>
+        <h2>Images</h2>
         <span id="imgCount" class="pill">0/0</span>
       </div>
-      <p class="muted">हर scene का prompt copy करें, बाहर image बनाएँ (Gemini, ChatGPT, Ideogram…), फिर Attach करें।</p>
-      <button id="copyAllPrompts" class="block">📋 सभी image prompts एक साथ copy</button>
+      <p class="muted">हर prompt से image बनाएँ (ChatGPT, Gemini, Flow)। <b>O</b> वाली images का सफ़ेद background app खुद काट देगा।</p>
+      <div class="row2">
+        <button id="copyAllPrompts">📋 सभी prompts copy</button>
+        <label class="filebtn primary">＋ कई images एक साथ<input id="bulkImgs" type="file" accept="image/*" multiple></label>
+      </div>
+      <p class="muted small-note">एक साथ डालने पर file के नाम से मिलान होता है (जैसे नाम में "O02" हो)। जो न मिले, उसे card पर अलग से Attach करें।</p>
       <div id="cards" class="cards"></div>
     </section>
 
@@ -118,9 +116,8 @@
         <label class="field"><span>FPS</span>
           <select id="fps"><option>24</option><option selected>30</option></select>
         </label>
-        <label class="check"><input id="optCaptions" type="checkbox" checked> Captions</label>
-        <label class="check"><input id="optWatermark" type="checkbox" checked> Watermark</label>
       </div>
+      <label class="filebtn">🎵 Music bed (optional, आवाज़ से 20 dB नीचे)<input id="musicFile" type="file" accept="audio/*"></label>
       <button id="exportBtn" class="primary block">⬇ MP4 Export (phone पर ही)</button>
       <div id="exportBox" class="progress" hidden>
         <div class="pbar"><div id="pbarFill"></div></div>

@@ -1,6 +1,8 @@
-import { parseTimestamps, wordTimings, parsePlan, fmt, fmtClock, MOTIONS, TEXT_STYLES, TRANSITIONS } from './parse.js';
-import { STYLES, buildMasterPrompt, buildFixPrompt, allImagePrompts } from './prompts.js';
-import { Renderer, loadImage } from './render.js';
+import { parseTimestamps, fmt, fmtClock } from './parse.js';
+import { parsePlan } from './plan.js';
+import { CAPTION_LANGS, buildMasterPrompt, buildFixPrompt, imagePromptList } from './prompts.js';
+import { DioramaRenderer } from './diorama.js';
+import { cutoutWhite, cutoutNone, prepBackdrop } from './cutout.js';
 import { exportMP4, cancelExport } from './export.js';
 import * as store from './store.js';
 import { DEMO_SRT, DEMO_PLAN } from './demo.js';
@@ -13,8 +15,9 @@ const state = {
   cues: [],
   plan: null,
   audioBlob: null,
-  imageBlobs: new Map(), // scene id -> Blob
-  thumbs: new Map(), // scene id -> object URL
+  musicBlob: null,
+  thumbs: new Map(),   // image id -> object URL of the prepared preview (cut-out / graded)
+  status: new Map(),   // image id -> 'ok' | 'busy' | error text
   t: 0,
   playing: false,
   exporting: false,
@@ -22,8 +25,10 @@ const state = {
   result: null,
 };
 
-const renderer = new Renderer($('canvas'));
+const renderer = new DioramaRenderer($('canvas'));
 const audio = $('audio');
+const music = $('music');
+music.volume = 0.1;
 
 // ------------------------------------------------------------------ UI helpers
 let toastTimer;
@@ -32,7 +37,7 @@ function toast(msg) {
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
 }
 
 async function copy(text, label = 'Copy हो गया ✓') {
@@ -63,12 +68,14 @@ function go(step) {
   store.set('step', state.step);
 }
 
+const haveImage = (id) => state.status.get(id) === 'ok';
+
 function markDone() {
   const done = {
     1: state.cues.length > 0,
     2: state.cues.length > 0,
     3: !!state.plan,
-    4: !!state.plan && state.plan.scenes.every((s) => state.imageBlobs.has(s.id)),
+    4: !!state.plan && state.plan.images.every((im) => haveImage(im.id)),
     5: !!state.result,
   };
   document.querySelectorAll('.steps button').forEach((b) => b.classList.toggle('done', done[b.dataset.step]));
@@ -83,10 +90,9 @@ $('nextBtn').addEventListener('click', () => {
   go(state.step + 1);
 });
 
-// ------------------------------------------------------------------ STEP 1: timestamps + audio
+// ------------------------------------------------------------------ STEP 1: timestamps + voiceover
 function applyTimestamps(text, save = true) {
   state.cues = parseTimestamps(text);
-  renderer.words = wordTimings(state.cues);
   const box = $('srtSummary');
   if (!text.trim()) box.innerHTML = '';
   else if (!state.cues.length) box.innerHTML = '<span class="err">कोई timestamp नहीं मिला। format check करें।</span>';
@@ -109,13 +115,14 @@ $('srtFile').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
+function setFileLabel(input, text) { input.parentElement.firstChild.textContent = text; }
+
 function setAudio(blob, name) {
   state.audioBlob = blob;
   if (audio.src) URL.revokeObjectURL(audio.src);
   audio.src = blob ? URL.createObjectURL(blob) : '';
   renderer.audioDuration = 0;
-  const label = $('audioFile').parentElement;
-  label.firstChild.textContent = blob ? `🎙️ ${name || 'Voiceover'} ✓` : '🎙️ Voiceover audio';
+  setFileLabel($('audioFile'), blob ? `🎙️ ${name || 'Voiceover'} ✓` : '🎙️ Voiceover audio');
 }
 audio.addEventListener('loadedmetadata', () => { renderer.audioDuration = Number.isFinite(audio.duration) ? audio.duration : 0; });
 $('audioFile').addEventListener('change', async (e) => {
@@ -128,18 +135,32 @@ $('audioFile').addEventListener('change', async (e) => {
   toast('Voiceover जुड़ गया ✓');
 });
 
+function setMusic(blob, name) {
+  state.musicBlob = blob;
+  if (music.src) URL.revokeObjectURL(music.src);
+  music.src = blob ? URL.createObjectURL(blob) : '';
+  setFileLabel($('musicFile'), blob ? `🎵 ${name || 'Music'} ✓ (आवाज़ से 20 dB नीचे)` : '🎵 Music bed (optional, आवाज़ से 20 dB नीचे)');
+}
+$('musicFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  setMusic(f, f.name);
+  await store.set('music', f);
+  await store.set('musicName', f.name);
+  e.target.value = '';
+  toast('Music जुड़ गया ✓');
+});
+
 // ------------------------------------------------------------------ STEP 2: master prompt
-$('style').innerHTML = Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
+$('lang').innerHTML = Object.entries(CAPTION_LANGS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
 function refreshPrompt() {
   if (!state.cues.length) { $('promptOut').value = 'पहले Step 1 में timestamps डालें।'; return; }
-  $('promptOut').value = buildMasterPrompt({
-    cues: state.cues, styleKey: $('style').value, aspect: $('aspect').value, topic: $('topic').value.trim(),
-  });
+  $('promptOut').value = buildMasterPrompt({ cues: state.cues, topic: $('topic').value.trim(), lang: $('lang').value });
 }
-for (const id of ['topic', 'style', 'aspect']) {
+for (const id of ['topic', 'lang']) {
   $(id).addEventListener('input', () => {
     refreshPrompt();
-    store.set('settings', { topic: $('topic').value, style: $('style').value, aspect: $('aspect').value });
+    store.set('settings', { topic: $('topic').value, lang: $('lang').value });
   });
 }
 $('copyPrompt').addEventListener('click', () => {
@@ -154,16 +175,16 @@ function totalDuration() {
 
 async function applyPlan(plan) {
   state.plan = plan;
-  renderer.plan = plan;
-  // load stored images for these ids
-  state.imageBlobs.clear();
-  renderer.images.clear();
+  renderer.setPlan(plan);
+  renderer.assets.clear();
   for (const url of state.thumbs.values()) URL.revokeObjectURL(url);
   state.thumbs.clear();
-  await Promise.all(plan.scenes.map(async (s) => {
-    const blob = await store.get(`img:${s.id}`);
-    if (blob) await setImage(s.id, blob, false);
-  }));
+  state.status.clear();
+  renderCards();
+  for (const im of plan.images) {
+    const blob = await store.get(`asset:${im.id}`);
+    if (blob) await prepareImage(im, blob, false);
+  }
   renderCards();
   markDone();
 }
@@ -174,11 +195,12 @@ $('parsePlan').addEventListener('click', async () => {
   store.set('planText', raw);
   try {
     const { plan, warnings } = parsePlan(raw, totalDuration());
-    await store.set('plan', plan);
+    await store.set('plan', raw);
     await applyPlan(plan);
-    box.innerHTML = `<div class="msg ok">✓ ${plan.scenes.length} scenes बने${plan.title ? `: <b>${esc(plan.title)}</b>` : ''}</div>`
+    const objs = plan.worlds.reduce((a, w) => a + w.objects.length, 0);
+    box.innerHTML = `<div class="msg ok">✓ ${plan.worlds.length} worlds · ${objs} objects · ${plan.captions.length} captions · ${plan.images.length} images${plan.title ? `<br><b>${esc(plan.title)}</b>` : ''}</div>`
       + (warnings.length ? `<div class="msg warn">${warnings.map(esc).join('<br>')}</div>` : '');
-    setTimeout(() => go(4), 600);
+    setTimeout(() => go(4), 700);
   } catch (e) {
     box.innerHTML = `<div class="msg err"><b>गड़बड़:</b> ${esc(e.message)}
       <button id="fixPrompt" class="small">📋 सुधार prompt copy करें</button>
@@ -187,123 +209,131 @@ $('parsePlan').addEventListener('click', async () => {
   }
 });
 
-// ------------------------------------------------------------------ STEP 4: scene cards
-const STYLE_LABEL = { none: '', title: 'Title', keyword: 'Keyword', rolling: 'Rolling', lower_third: 'Lower third', counter: 'Counter' };
-const opt = (list, v) => list.map((x) => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+// ------------------------------------------------------------------ STEP 4: images + automatic cut-outs
+const KIND_LABEL = { B: 'Backdrop · 9:16', S: 'Scene · 9:16', O: 'Object · 1:1 · सफ़ेद background' };
 
 function renderCards() {
   const plan = state.plan;
-  if (!plan) { $('cards').innerHTML = '<p class="muted">पहले Step 3 में Scene Plan paste करें।</p>'; return; }
-  const portrait = $('aspect').value === '9:16';
-  $('cards').innerHTML = plan.scenes.map((s) => `
-    <article class="card" data-id="${s.id}">
-      <div class="media ${portrait ? 'portrait' : ''}">
-        <span class="badge">Scene ${s.id} · ${fmt(s.start)}–${fmt(s.end)}s</span>
-        ${state.thumbs.has(s.id) ? `<img src="${state.thumbs.get(s.id)}" alt="">` : '<span>Image नहीं है</span>'}
-        <div class="tags">${[STYLE_LABEL[s.text_style], s.motion, s.transition !== 'cut' ? s.transition : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+  if (!plan) { $('cards').innerHTML = '<p class="muted">पहले Step 3 में Scene Plan paste करें।</p>'; $('imgCount').textContent = '0/0'; return; }
+  $('cards').innerHTML = plan.images.map((im) => {
+    const st = state.status.get(im.id);
+    const thumb = state.thumbs.get(im.id);
+    let media;
+    if (st === 'busy') media = '<span>✂️ तैयार हो रहा है…</span>';
+    else if (thumb) media = `<img src="${thumb}" alt="" class="${im.kind === 'O' ? 'cut' : ''}">`;
+    else media = `<span>${st && st !== 'ok' ? `⚠️ ${esc(st)}` : 'Image नहीं है'}</span>`;
+    return `
+    <article class="card" data-id="${esc(im.id)}">
+      <div class="media ${im.kind === 'O' ? 'navy' : 'portrait'}">
+        <span class="badge">${esc(im.id)}</span>
+        ${media}
+        <div class="tags"><span>${KIND_LABEL[im.kind]}</span>${im.kind === 'O' && st === 'ok' ? '<span>✂️ cut-out</span>' : ''}</div>
       </div>
       <div class="body">
-        <div class="vo">${esc(s.text || '')}</div>
-        ${s.headline ? `<div><b style="color:var(--accent)">Screen text:</b> ${esc(s.headline)}</div>` : ''}
-        <div class="prompt">${esc(s.image_prompt || '(image prompt नहीं है)')}</div>
-        <div class="btns">
-          <button data-act="img">🖼 Image prompt</button>
-          <button data-act="vid">🎥 Flow prompt</button>
-          <button data-act="attach" class="attach">${state.thumbs.has(s.id) ? '↻ बदलें' : '＋ Attach'}</button>
+        <div class="prompt">${esc(im.prompt || '(prompt नहीं है)')}</div>
+        <div class="btns two">
+          <button data-act="copy">📋 Prompt copy</button>
+          <button data-act="attach" class="attach">${thumb ? '↻ बदलें' : '＋ Attach'}</button>
         </div>
-        <details>
-          <summary>✏️ Edit (text, animation)</summary>
-          <div class="edit">
-            <label class="full">Screen text (headline)<input data-k="headline" type="text" value="${esc(s.headline)}"></label>
-            <label>Graphic<select data-k="text_style">${opt(TEXT_STYLES, s.text_style)}</select></label>
-            <label>Motion<select data-k="motion">${opt(MOTIONS, s.motion)}</select></label>
-            <label>Transition<select data-k="transition">${opt(TRANSITIONS, s.transition)}</select></label>
-            <label>Subtext (lower third)<input data-k="subtext" type="text" value="${esc(s.subtext)}"></label>
-            <label class="full">Rolling शब्द (comma से)<input data-k="rolling_words" type="text" value="${esc(s.rolling_words.join(', '))}"></label>
-            <label>Highlight शब्द<input data-k="highlight" type="text" value="${esc(s.highlight)}"></label>
-            <label>Counter तक<input data-k="counter_to" type="number" value="${s.counter ? s.counter.to : ''}"></label>
-            <label>Counter suffix<input data-k="counter_suffix" type="text" value="${esc(s.counter ? s.counter.suffix : '')}"></label>
-            ${state.thumbs.has(s.id) ? '<button data-act="remove" class="small full">🗑 Image हटाएँ</button>' : ''}
-          </div>
-        </details>
       </div>
-    </article>`).join('');
-  const have = plan.scenes.filter((s) => state.imageBlobs.has(s.id)).length;
-  $('imgCount').textContent = `${have}/${plan.scenes.length} images`;
-  $('imgCount').classList.toggle('full', have === plan.scenes.length);
+    </article>`;
+  }).join('');
+  const have = plan.images.filter((im) => haveImage(im.id)).length;
+  $('imgCount').textContent = `${have}/${plan.images.length} images`;
+  $('imgCount').classList.toggle('full', have === plan.images.length);
+}
+
+async function prepareImage(im, blob, save) {
+  state.status.set(im.id, 'busy');
+  if (save) renderCards();
+  try {
+    let asset;
+    if (im.kind === 'O') {
+      let r;
+      if (im.key === 'none') r = await cutoutNone(blob);
+      else {
+        const soft = { tol: 22, holes: false };
+        try {
+          r = await cutoutWhite(blob, im.key === 'white_soft' ? soft : { tol: 60, holes: true });
+        } catch { r = null; }
+        // pale objects (milk, paper, glass) vanish at tol 60: retry with the gentle key
+        if ((!r || r.cover < 0.08) && im.key !== 'white_soft') {
+          try { const r2 = await cutoutWhite(blob, soft); if (!r || r2.cover > r.cover) r = r2; } catch { /* keep r */ }
+        }
+        if (!r) throw new Error('object नहीं मिला (पूरी image सफ़ेद है?)');
+      }
+      asset = { canvas: r.canvas, pad: r.canvas.pad, inner: r.canvas.inner };
+      if (r.cover < 0.08) toast(`${im.id}: cut-out बहुत पतला लग रहा है, image check करें`);
+    } else {
+      asset = await prepBackdrop(blob);
+    }
+    renderer.assets.set(im.id, asset);
+    const url = await new Promise((res) => asset.canvas.toBlob((b) => res(b ? URL.createObjectURL(b) : ''), 'image/png'));
+    if (state.thumbs.has(im.id)) URL.revokeObjectURL(state.thumbs.get(im.id));
+    if (url) state.thumbs.set(im.id, url);
+    state.status.set(im.id, 'ok');
+    if (save) await store.set(`asset:${im.id}`, blob);
+  } catch (e) {
+    state.status.set(im.id, `नहीं खुली: ${e.message}`);
+  }
 }
 
 let attachFor = null;
 $('cards').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
-  const id = Number(btn.closest('.card').dataset.id);
-  const s = state.plan.scenes.find((x) => x.id === id);
-  if (btn.dataset.act === 'img') copy(s.image_prompt, `Scene ${id} image prompt copy ✓`);
-  if (btn.dataset.act === 'vid') copy(s.video_prompt, `Scene ${id} Flow prompt copy ✓`);
+  const id = btn.closest('.card').dataset.id;
+  const im = state.plan.images.find((x) => x.id === id);
+  if (btn.dataset.act === 'copy') copy(im.prompt, `${id} prompt copy ✓`);
   if (btn.dataset.act === 'attach') { attachFor = id; $('hiddenImg').click(); }
-  if (btn.dataset.act === 'remove') removeImage(id);
-});
-$('cards').addEventListener('change', (e) => {
-  const el = e.target.closest('[data-k]');
-  if (!el) return;
-  const id = Number(el.closest('.card').dataset.id);
-  const s = state.plan.scenes.find((x) => x.id === id);
-  const k = el.dataset.k;
-  const v = el.value;
-  if (k === 'rolling_words') s.rolling_words = v.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
-  else if (k === 'counter_to') s.counter = { from: 0, prefix: '', suffix: '', ...(s.counter || {}), to: Number(v) || 0 };
-  else if (k === 'counter_suffix') s.counter = { from: 0, to: 0, prefix: '', ...(s.counter || {}), suffix: v };
-  else s[k] = v;
-  store.set('plan', state.plan);
-  const open = el.closest('details').open;
-  renderCards();
-  if (open) document.querySelector(`.card[data-id="${id}"] details`).open = true;
-  toast('बदलाव save ✓');
 });
 $('hiddenImg').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   e.target.value = '';
   if (!f || attachFor == null) return;
-  try {
-    await setImage(attachFor, f, true);
-    renderCards();
-    markDone();
-    toast(`Scene ${attachFor} में image लग गई ✓`);
-  } catch (err) {
-    toast(`Image नहीं खुली: ${err.message}`);
-  }
-});
-$('copyAllPrompts').addEventListener('click', () => {
-  if (state.plan) copy(allImagePrompts(state.plan), 'सभी image prompts copy ✓');
-});
-
-async function setImage(id, blob, save) {
-  const bmp = await loadImage(blob);
-  renderer.images.get(id)?.close?.();
-  renderer.images.set(id, bmp);
-  state.imageBlobs.set(id, blob);
-  if (state.thumbs.has(id)) URL.revokeObjectURL(state.thumbs.get(id));
-  state.thumbs.set(id, URL.createObjectURL(blob));
-  if (save) await store.set(`img:${id}`, blob);
-}
-async function removeImage(id) {
-  renderer.images.get(id)?.close?.();
-  renderer.images.delete(id);
-  state.imageBlobs.delete(id);
-  if (state.thumbs.has(id)) URL.revokeObjectURL(state.thumbs.get(id));
-  state.thumbs.delete(id);
-  await store.del(`img:${id}`);
+  const im = state.plan.images.find((x) => x.id === attachFor);
+  await prepareImage(im, f, true);
   renderCards();
   markDone();
+  toast(haveImage(im.id) ? `${im.id} लग गई ✓` : `${im.id}: ${state.status.get(im.id)}`);
+});
+
+/** Match files to image ids by name: exact id, or its code ("O02") at a word boundary. */
+function matchImage(name) {
+  const base = name.toLowerCase().replace(/\.[a-z0-9]+$/, '');
+  const ims = state.plan.images;
+  const exact = ims.find((im) => base === im.id.toLowerCase() || base.startsWith(`${im.id.toLowerCase()}`));
+  if (exact) return exact;
+  return ims.find((im) => {
+    const code = im.id.split(/[-_ ]/)[0].toLowerCase();
+    return new RegExp(`(^|[^a-z0-9])${code}([^0-9]|$)`).test(base);
+  });
 }
+$('bulkImgs').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!state.plan || !files.length) return;
+  let ok = 0;
+  const miss = [];
+  for (const f of files) {
+    const im = matchImage(f.name);
+    if (!im) { miss.push(f.name); continue; }
+    await prepareImage(im, f, true);
+    renderCards();
+    ok++;
+  }
+  markDone();
+  toast(`${ok} images लगीं${miss.length ? `, ${miss.length} का नाम नहीं मिला` : ''} ✓`);
+  if (miss.length) alert(`इन files का नाम किसी image id से नहीं मिला, इन्हें card पर अलग से Attach करें:\n${miss.join('\n')}`);
+});
+$('copyAllPrompts').addEventListener('click', () => {
+  if (state.plan) copy(imagePromptList(state.plan), 'सभी prompts copy ✓');
+});
 
 // ------------------------------------------------------------------ STEP 5: preview
 function sizeRenderer() {
   const q = Number($('quality').value);
-  const portrait = $('aspect').value === '9:16';
-  const long = Math.round((q * 16) / 9);
-  const [W, H] = portrait ? [q, long] : [long, q];
+  const [W, H] = [q, Math.round((q * 16) / 9)];
   if (renderer.W !== W || renderer.H !== H) renderer.setSize(W, H);
 }
 function drawNow() { renderer.draw(state.t); updateClock(); }
@@ -315,8 +345,9 @@ function updateClock() {
 function setPlaying(p) {
   state.playing = p;
   $('play').textContent = p ? '❚❚' : '▶';
-  if (state.audioBlob) {
-    if (p) { audio.currentTime = state.t; audio.play().catch(() => {}); } else audio.pause();
+  for (const el of [audio, music]) {
+    if (!el.src) continue;
+    if (p) { el.currentTime = el === music && el.duration ? state.t % el.duration : state.t; el.play().catch(() => {}); } else el.pause();
   }
 }
 $('play').addEventListener('click', () => {
@@ -329,9 +360,7 @@ $('seek').addEventListener('input', (e) => {
   if (state.playing && state.audioBlob) audio.currentTime = state.t;
   drawNow();
 });
-for (const id of ['quality', 'aspect']) $(id).addEventListener('change', () => { sizeRenderer(); drawNow(); renderCards(); });
-$('optCaptions').addEventListener('change', (e) => { renderer.opts.captions = e.target.checked; drawNow(); });
-$('optWatermark').addEventListener('change', (e) => { renderer.opts.watermark = e.target.checked; drawNow(); });
+$('quality').addEventListener('change', () => { sizeRenderer(); drawNow(); });
 
 let last = performance.now();
 function loop(now) {
@@ -351,8 +380,8 @@ requestAnimationFrame(loop);
 let wakeLock = null;
 $('exportBtn').addEventListener('click', async () => {
   if (!state.plan) { toast('पहले Scene Plan डालें'); return; }
-  const missing = state.plan.scenes.filter((s) => !state.imageBlobs.has(s.id)).length;
-  if (missing && !confirm(`${missing} scenes में image नहीं है (वहाँ खाली background आएगा)। फिर भी export करें?`)) return;
+  const missing = state.plan.images.filter((im) => !haveImage(im.id)).map((im) => im.id);
+  if (missing.length && !confirm(`${missing.length} images नहीं लगीं (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''})। वहाँ खाली जगह दिखेगी। फिर भी export करें?`)) return;
 
   setPlaying(false);
   sizeRenderer();
@@ -372,7 +401,8 @@ $('exportBtn').addEventListener('click', async () => {
   try {
     const blob = await exportMP4({
       drawFrame: (t) => renderer.draw(t),
-      canvas: renderer.canvas, duration, fps, audio: state.audioBlob,
+      canvas: renderer.canvas, duration, fps,
+      audio: state.audioBlob, music: state.musicBlob,
       onStatus: status, isCancelled: () => state.cancel,
     });
     const secs = Math.round((performance.now() - t0) / 1000);
@@ -414,34 +444,38 @@ $('shareBtn').addEventListener('click', async () => {
 // ------------------------------------------------------------------ demo
 $('demoBtn').addEventListener('click', async () => {
   if ((state.cues.length || state.plan) && !confirm('अभी का काम demo से बदल जाएगा। ठीक है?')) return;
-  for (const k of await store.keys()) if (String(k).startsWith('img:')) await store.del(k);
+  for (const k of await store.keys()) if (String(k).startsWith('asset:')) await store.del(k);
   $('srtInput').value = DEMO_SRT;
   applyTimestamps(DEMO_SRT);
-  $('topic').value = 'ब्रेड कैसे बनती है';
-  store.set('settings', { topic: $('topic').value, style: 'process', aspect: $('aspect').value });
-  const planText = JSON.stringify(DEMO_PLAN, null, 2);
+  $('topic').value = 'दूध और मछली से सफ़ेद दाग: सच या झूठ';
+  store.set('settings', { topic: $('topic').value, lang: $('lang').value });
+  const planText = JSON.stringify(DEMO_PLAN, null, 1);
   $('planInput').value = planText;
   store.set('planText', planText);
+  store.set('plan', planText);
   const { plan } = parsePlan(planText, totalDuration());
-  await store.set('plan', plan);
   await applyPlan(plan);
-  toast('Demo भर गया। Step 5 में preview देखें');
+  toast('Demo भर गया। Images के बिना placeholders दिखेंगे। Step 5 में देखें');
 });
 
 // ------------------------------------------------------------------ boot
 (async () => {
-  const [srt, settings, planText, plan, audioBlob, audioName, step] = await Promise.all(
-    ['srt', 'settings', 'planText', 'plan', 'audio', 'audioName', 'step'].map((k) => store.get(k)),
-  );
+  const keys = ['srt', 'settings', 'planText', 'plan', 'audio', 'audioName', 'music', 'musicName', 'step'];
+  const [srt, settings, planText, planRaw, audioBlob, audioName, musicBlob, musicName, step] = await Promise.all(keys.map((k) => store.get(k)));
   if (settings) {
     $('topic').value = settings.topic || '';
-    if (settings.style) $('style').value = settings.style;
-    if (settings.aspect) $('aspect').value = settings.aspect;
+    if (settings.lang && CAPTION_LANGS[settings.lang]) $('lang').value = settings.lang;
   }
   if (srt) { $('srtInput').value = srt; applyTimestamps(srt, false); }
   if (planText) $('planInput').value = planText;
   if (audioBlob) setAudio(audioBlob, audioName);
-  if (plan?.scenes?.length) await applyPlan(plan); else renderCards();
-  document.fonts?.load('800 40px "Noto Sans Devanagari"').then(() => drawNow()).catch(() => {});
+  if (musicBlob) setMusic(musicBlob, musicName);
+  if (typeof planRaw === 'string') {
+    try { await applyPlan(parsePlan(planRaw, totalDuration()).plan); } catch { renderCards(); }
+  } else renderCards();
+  if (document.fonts) {
+    Promise.all(['40px "Anton"', '600 40px "Teko"', '40px "Permanent Marker"'].map((f) => document.fonts.load(f)))
+      .then(() => drawNow()).catch(() => {});
+  }
   go(step || 1);
 })();
