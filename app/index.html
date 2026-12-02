@@ -92,7 +92,8 @@
         <button id="copyAllPrompts">📋 सभी prompts copy</button>
         <label class="filebtn primary">＋ कई images एक साथ<input id="bulkImgs" type="file" accept="image/*" multiple></label>
       </div>
-      <p class="muted small-note">एक साथ डालने पर file के नाम से मिलान होता है (जैसे नाम में "O02" हो)। जो न मिले, उसे card पर अलग से Attach करें।</p>
+      <p class="muted small-note">एक साथ डालने पर पहले file के नाम से मिलान होता है (जैसे नाम में "O02" हो)। जिनका नाम न मिले, वे खाली जगहों में क्रम से लगती हैं।</p>
+      <div id="bulkMsg" hidden></div>
       <div id="cards" class="cards"></div>
     </section>
 
@@ -141,7 +142,6 @@
   </footer>
 
   <div id="toast" class="toast" hidden></div>
-  <input id="hiddenImg" type="file" accept="image/*" hidden>
 
   <script type="module" src="app.js"></script>
 </body>

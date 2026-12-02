@@ -233,7 +233,7 @@ function renderCards() {
         <div class="prompt">${esc(im.prompt || '(prompt नहीं है)')}</div>
         <div class="btns two">
           <button data-act="copy">📋 Prompt copy</button>
-          <button data-act="attach" class="attach">${thumb ? '↻ बदलें' : '＋ Attach'}</button>
+          <label class="button attach filebtn">${thumb ? '↻ बदलें' : '＋ Attach'}<input type="file" accept="image/*" data-attach="${esc(im.id)}"></label>
         </div>
       </div>
     </article>`;
@@ -278,20 +278,20 @@ async function prepareImage(im, blob, save) {
   }
 }
 
-let attachFor = null;
 $('cards').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const id = btn.closest('.card').dataset.id;
   const im = state.plan.images.find((x) => x.id === id);
   if (btn.dataset.act === 'copy') copy(im.prompt, `${id} prompt copy ✓`);
-  if (btn.dataset.act === 'attach') { attachFor = id; $('hiddenImg').click(); }
 });
-$('hiddenImg').addEventListener('change', async (e) => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f || attachFor == null) return;
-  const im = state.plan.images.find((x) => x.id === attachFor);
+$('cards').addEventListener('change', async (e) => {
+  const input = e.target.closest('input[data-attach]');
+  if (!input) return;
+  const f = input.files[0];
+  const im = state.plan.images.find((x) => x.id === input.dataset.attach);
+  input.value = '';
+  if (!f || !im) return;
   await prepareImage(im, f, true);
   renderCards();
   markDone();
@@ -313,18 +313,32 @@ $('bulkImgs').addEventListener('change', async (e) => {
   const files = [...e.target.files];
   e.target.value = '';
   if (!state.plan || !files.length) return;
-  let ok = 0;
-  const miss = [];
+  const used = new Set();
+  const pairs = [];
+  const rest = [];
   for (const f of files) {
     const im = matchImage(f.name);
-    if (!im) { miss.push(f.name); continue; }
+    if (im && !used.has(im.id)) { used.add(im.id); pairs.push([f, im, true]); } else rest.push(f);
+  }
+  // files whose name doesn't say where they go: fill the empty slots in list order
+  const empty = state.plan.images.filter((im) => !used.has(im.id) && !haveImage(im.id));
+  rest.forEach((f, i) => { if (empty[i]) { used.add(empty[i].id); pairs.push([f, empty[i], false]); } });
+  const extra = rest.length - Math.min(rest.length, empty.length);
+  const box = $('bulkMsg');
+  box.hidden = false;
+  box.className = 'msg warn';
+  box.textContent = `${pairs.length} images तैयार हो रही हैं…`;
+  const lines = [];
+  for (const [f, im, byName] of pairs) {
     await prepareImage(im, f, true);
     renderCards();
-    ok++;
+    lines.push(`${haveImage(im.id) ? '✓' : '⚠️'} ${f.name} → ${im.id}${byName ? '' : ' (क्रम से)'}`);
   }
   markDone();
-  toast(`${ok} images लगीं${miss.length ? `, ${miss.length} का नाम नहीं मिला` : ''} ✓`);
-  if (miss.length) alert(`इन files का नाम किसी image id से नहीं मिला, इन्हें card पर अलग से Attach करें:\n${miss.join('\n')}`);
+  const byOrder = pairs.some((p) => !p[2]);
+  box.className = 'msg ok';
+  box.innerHTML = `<b>${pairs.length} images लगीं।</b>${byOrder ? ' जिन files के नाम में id नहीं था, वे खाली जगहों में क्रम से लगाई गईं। कोई गलत जगह लगी हो तो उस card पर "बदलें" दबाएँ।' : ''}`
+    + `${extra > 0 ? ` ${extra} files ज़्यादा थीं, वे नहीं लगीं।` : ''}<br><span class="muted">${lines.map(esc).join('<br>')}</span>`;
 });
 $('copyAllPrompts').addEventListener('click', () => {
   if (state.plan) copy(imagePromptList(state.plan), 'सभी prompts copy ✓');
@@ -381,7 +395,12 @@ let wakeLock = null;
 $('exportBtn').addEventListener('click', async () => {
   if (!state.plan) { toast('पहले Scene Plan डालें'); return; }
   const missing = state.plan.images.filter((im) => !haveImage(im.id)).map((im) => im.id);
-  if (missing.length && !confirm(`${missing.length} images नहीं लगीं (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''})। वहाँ खाली जगह दिखेगी। फिर भी export करें?`)) return;
+  if (missing.length && !state.exportOk) {
+    state.exportOk = true;
+    toast(`${missing.length} images नहीं लगीं (${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''})। फिर भी export के लिए दोबारा दबाएँ`);
+    return;
+  }
+  state.exportOk = false;
 
   setPlaying(false);
   sizeRenderer();
@@ -408,7 +427,7 @@ $('exportBtn').addEventListener('click', async () => {
     const secs = Math.round((performance.now() - t0) / 1000);
     showResult(blob, `${renderer.W}×${renderer.H} · ${fps}fps · ${fmtClock(duration)} · ${secs}s में बना`);
   } catch (e) {
-    if (e.message !== 'cancelled' && !state.cancel) alert(`Export fail: ${e.message}`);
+    if (e.message !== 'cancelled' && !state.cancel) toast(`Export fail: ${e.message}`);
   } finally {
     state.exporting = false;
     $('exportBtn').disabled = false;
@@ -443,7 +462,13 @@ $('shareBtn').addEventListener('click', async () => {
 
 // ------------------------------------------------------------------ demo
 $('demoBtn').addEventListener('click', async () => {
-  if ((state.cues.length || state.plan) && !confirm('अभी का काम demo से बदल जाएगा। ठीक है?')) return;
+  if ((state.cues.length || state.plan) && !state.demoOk) {
+    state.demoOk = true;
+    toast('अभी का काम demo से बदल जाएगा। पक्का हो तो दोबारा दबाएँ');
+    setTimeout(() => { state.demoOk = false; }, 4000);
+    return;
+  }
+  state.demoOk = false;
   for (const k of await store.keys()) if (String(k).startsWith('asset:')) await store.del(k);
   $('srtInput').value = DEMO_SRT;
   applyTimestamps(DEMO_SRT);

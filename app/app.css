@@ -161,3 +161,4 @@ button:disabled { opacity: .45; }
 .card .btns.two { grid-template-columns: 1fr 1fr; }
 .small-note { font-size: 12px; margin-top: -6px; }
 .filebtn.primary { color: #000; }
+.card .btns .filebtn { padding: 10px 6px; font-size: 13px; }
