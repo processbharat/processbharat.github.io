@@ -78,15 +78,16 @@ export class DioramaRenderer {
     if (!this.plan || !this.plan.worlds.length) return;
 
     const w = this.worldAt(t);
-    const n = this.blurSamples(w, t);
+    const { n, shutter } = this.blurSamples(w, t);
     if (n <= 1) {
       this.drawWorld(ctx, w, t);
     } else {
-      const shutter = 1 / 60;
       for (let i = 0; i < n; i++) {
         const tt = Math.max(w.start, t - (i / (n - 1)) * shutter);
         this.tctx.setTransform(1, 0, 0, 1, 0, 0);
         this.tctx.globalAlpha = 1;
+        this.tctx.fillStyle = '#111';
+        this.tctx.fillRect(0, 0, this.W, this.H);
         this.drawWorld(this.tctx, w, tt);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = 1 / (i + 1);
@@ -100,15 +101,22 @@ export class DioramaRenderer {
     this.drawPaper(ctx, t);
   }
 
+  /**
+   * Soft motion blur: average a few nearby moments, but keep the total smear small
+   * (style sheet: gentle moves, blur <= 6-8 px), so it reads as blur, never as copies.
+   */
   blurSamples(w, t) {
-    const a = camPose(w, t), b = camPose(w, Math.max(w.start, t - 1 / 30));
-    let disp = Math.hypot((a.cx - b.cx) * a.z, (a.cy - b.cy) * a.z) + Math.abs(Math.log(a.z / b.z)) * 900;
+    const dt = 1 / 30;
+    const a = camPose(w, t), b = camPose(w, Math.max(w.start, t - dt));
+    // screen movement per frame (frame px), zoom measured at the frame edge
+    let disp = Math.hypot((a.cx - b.cx) * a.z, (a.cy - b.cy) * a.z) + Math.abs(Math.log(a.z / b.z)) * 700;
     for (const o of w.objects) {
-      const dt = t - o.in;
-      if (dt >= 0 && ((o.anim === 'drop' && dt < 0.4) || (o.anim.startsWith('slide') && dt < 0.3))) disp = Math.max(disp, 40);
+      const ot = t - o.in;
+      if (ot >= 0 && ((o.anim === 'drop' && ot < 0.4) || (o.anim.startsWith('slide') && ot < 0.3))) disp = Math.max(disp, 30);
     }
-    if (disp < 6) return 1;
-    return Math.min(6, 2 + Math.floor(disp / 15));
+    const spread = Math.min(disp * 0.5, 7);
+    if (spread < 1.5) return { n: 1, shutter: 0 };
+    return { n: Math.min(5, 2 + Math.ceil(spread / 2.5)), shutter: (spread / disp) * dt };
   }
 
   layerTransform(c, w, pose, p) {
