@@ -79,19 +79,7 @@ function go(step) {
 }
 
 // ------------------------------------------------------------------ HOME
-function nextSuggestion() {
-  const missing = state.plan ? state.plan.images.filter((im) => !haveImage(im.id)).length : 0;
-  if (!state.cues.length) return { icon: '🎙️', title: 'Voiceover के timestamps डालें', text: 'SRT paste करें और voiceover audio जोड़ें।', step: 1, btn: 'Step 1 खोलें' };
-  if (!state.plan) return { icon: '🤖', title: 'Claude से Scene Plan बनवाएँ', text: 'Prompt copy करके Claude में डालें, फिर उसका जवाब Step 3 में paste करें।', step: 2, btn: 'Prompt खोलें' };
-  if (missing) return { icon: '🖼️', title: `${missing} images बाकी हैं`, text: 'हर card का prompt copy करें, image बनाएँ और लगाएँ।', step: 4, btn: 'Images खोलें' };
-  if (!state.result) return { icon: '🎬', title: 'Video तैयार है, export करें', text: 'Preview देखें, ज़रूरत हो तो Edit करें, फिर MP4 Export करें।', step: 5, btn: 'Video खोलें' };
-  return { icon: '✅', title: 'Video बन गया!', text: 'Download या Share कर दिया हो, तो "नया video" से अगला शुरू करें।', step: 5, btn: 'Video देखें' };
-}
 function renderHome() {
-  const n = nextSuggestion();
-  $('nextCard').innerHTML = `<span class="next-label">अगला कदम</span>
-    <div class="next-row"><span class="next-icon">${n.icon}</span><div><b>${esc(n.title)}</b><p class="muted">${esc(n.text)}</p></div></div>
-    <button class="primary block" data-go="${n.step}">${esc(n.btn)} →</button>`;
   const has = state.cues.length || state.plan;
   $('continueBtn').hidden = !has;
   $('continueBtn').textContent = state.plan?.title ? `▶ जारी रखें: ${state.plan.title}` : '▶ जारी रखें';
@@ -130,7 +118,6 @@ $('tutorial').addEventListener('click', (e) => {
 });
 renderTutorial();
 $('homeBtn').addEventListener('click', () => go(0));
-$('nextCard').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(Number(b.dataset.go)); });
 $('continueBtn').addEventListener('click', () => go(state.lastStep || 1));
 $('newBtn').addEventListener('click', async () => {
   if ((state.cues.length || state.plan) && !state.newOk) {

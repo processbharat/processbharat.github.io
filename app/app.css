@@ -299,3 +299,4 @@ body.at-home { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .yt-frame iframe { width: 100%; height: 100%; border: 0; }
 .yt-soon { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 22px 14px; border: 1px dashed var(--line); border-radius: 14px; background: var(--card); }
 .yt-soon span { width: 56px; height: 40px; border-radius: 12px; background: #ff0000; color: #fff; display: grid; place-items: center; font-size: 18px; opacity: .6; }
+body.at-home #demoBtn { display: none; }
