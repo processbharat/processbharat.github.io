@@ -57,6 +57,11 @@ const EXAMPLE = {
     { t: 6.7, label: 'OR ELSE...', accent: 'WHITE PATCHES', accent_t: 7.4, color: 'gold' },
     { t: 15.2, label: 'THIS IS', accent: 'VITILIGO', accent_t: 16.1, color: 'cyan' },
   ],
+  sfx: [
+    { t: 2.7, kind: 'thud', vol: 0.7 },
+    { t: 13.8, kind: 'whoosh', vol: 0.8 },
+    { t: 18.0, kind: 'ticks', dur: 1.2, vol: 0.5 },
+  ],
 };
 
 export function buildMasterPrompt({ cues, topic, lang }) {
@@ -99,6 +104,11 @@ export function buildMasterPrompt({ cues, topic, lang }) {
 - "color" (accent का रंग), backdrop से contrast में: gold या pink teal पर, cyan orange/maroon cells पर, rose mustard पर, green blue पर। cyan = science/immune, gold = myth/warning, pink/rose = emotion/सच्चाई। बाकी: lavender, periwinkle, cream।
 - पहले लगभग 4–5 सेकंड caption नहीं। सिर्फ़ visual वाले पलों पर caption नहीं। अंत में CTA (जैसे "TELL US IN THE COMMENTS")।
 
+## Sound effects ("sfx", बहुत कम)
+- SFX app खुद code से बनाता है, तुम्हें सिर्फ़ समय और प्रकार बताना है: {"t", "kind", "vol"}। "vol" 0.3–1.0।
+- "kind": whoosh (zoom-through पर, "t" = नई world का start), swish (slide से आता object), pop, thud (drop वाला object ज़मीन छूए: "in" + 0.4), tick, ticks (counter पर, साथ में "dur"), ding (✓), buzz (✗)।
+- बहुत कम रखो: औसतन 2–3 सेकंड में एक से ज़्यादा नहीं, सिर्फ़ असली action पर। Voice के ज़रूरी शब्दों को मत दबाओ। Music नहीं, वो मैं अलग से लगाऊँगा।
+
 ## Images (मैं इन्हें ChatGPT/Gemini/Flow में बनाऊँगा)
 - "images" में हर image: {"id", "kind", "prompt", "key"}। id = नाम (जैसे "O02-milk-glass"), उसी नाम से file save होगी।
   - B = खाली backdrop (9:16, उस पर कुछ नहीं रखा)। S = पूरा scene (9:16, camera उस पर घूमता है)। O = अकेला object (1:1)।
@@ -136,7 +146,7 @@ Error: ${error}
 इसे ठीक करके पूरा JSON दोबारा दो। नियम:
 - सिर्फ़ एक \`\`\`json code block, कोई और बात नहीं
 - valid JSON: double quotes, कोई trailing comma नहीं, कोई comment नहीं
-- top level: {"title", "images": [...], "worlds": [...], "captions": [...]}
+- top level: {"title", "images": [...], "worlds": [...], "captions": [...], "sfx": [...]}
 - हर world में number वाले "start" और "end" (सेकंड), बिना gap के
 - अगर जवाब लंबा है और कट जाए, तो मैं "continue" लिखूँगा, तब ठीक वहीं से आगे लिखना
 

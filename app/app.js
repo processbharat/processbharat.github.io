@@ -1,5 +1,7 @@
 import { parseTimestamps, fmt, fmtClock } from './parse.js';
-import { parsePlan } from './plan.js';
+import { parsePlan, serializePlan } from './plan.js';
+import { renderSfxTrack, autoSfx } from './sfx.js';
+import { createEditor } from './editor.js';
 import { CAPTION_LANGS, buildMasterPrompt, buildFixPrompt, imagePromptList } from './prompts.js';
 import { DioramaRenderer } from './diorama.js';
 import { cutoutWhite, cutoutNone, prepBackdrop } from './cutout.js';
@@ -16,6 +18,8 @@ const state = {
   plan: null,
   audioBlob: null,
   musicBlob: null,
+  sfxBlob: null,
+  sfxVol: 1,
   thumbs: new Map(),   // image id -> object URL of the prepared preview (cut-out / graded)
   status: new Map(),   // image id -> 'ok' | 'busy' | error text
   t: 0,
@@ -29,6 +33,7 @@ const renderer = new DioramaRenderer($('canvas'));
 const audio = $('audio');
 const music = $('music');
 music.volume = 0.1;
+const sfxEl = $('sfxAudio');
 
 // ------------------------------------------------------------------ UI helpers
 let toastTimer;
@@ -138,7 +143,7 @@ function setAudio(blob, name) {
   renderer.audioDuration = 0;
   setFileLabel($('audioFile'), blob ? `🎙️ ${name || 'Voiceover'} ✓` : '🎙️ Voiceover audio');
 }
-audio.addEventListener('loadedmetadata', () => { renderer.audioDuration = Number.isFinite(audio.duration) ? audio.duration : 0; checkSync(); });
+audio.addEventListener('loadedmetadata', () => { renderer.audioDuration = Number.isFinite(audio.duration) ? audio.duration : 0; checkSync(); if (state.plan) rebuildSfx(); });
 $('audioFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
@@ -201,6 +206,8 @@ async function applyPlan(plan) {
   }
   renderCards();
   markDone();
+  rebuildSfx();
+  editor.render();
 }
 
 $('parsePlan').addEventListener('click', async () => {
@@ -210,6 +217,7 @@ $('parsePlan').addEventListener('click', async () => {
   try {
     const { plan, warnings } = parsePlan(raw, totalDuration());
     await store.set('plan', raw);
+    await store.del('planEdit');
     await applyPlan(plan);
     const objs = plan.worlds.reduce((a, w) => a + w.objects.length, 0);
     box.innerHTML = `<div class="msg ok">✓ ${plan.worlds.length} worlds · ${objs} objects · ${plan.captions.length} captions · ${plan.images.length} images${plan.title ? `<br><b>${esc(plan.title)}</b>` : ''}</div>`
@@ -373,10 +381,15 @@ function updateClock() {
 function setPlaying(p) {
   state.playing = p;
   $('play').textContent = p ? '❚❚' : '▶';
-  for (const el of [audio, music]) {
+  for (const el of [audio, music, sfxEl]) {
     if (!el.src) continue;
     if (p) { el.currentTime = el === music && el.duration ? state.t % el.duration : state.t; el.play().catch(() => {}); } else el.pause();
   }
+}
+function seekTo(t) {
+  state.t = Math.max(0, Math.min(renderer.duration(), t));
+  if (state.playing) for (const el of [audio, sfxEl]) if (el.src) el.currentTime = state.t;
+  drawNow();
 }
 $('play').addEventListener('click', () => {
   if (!state.plan) { toast('पहले Scene Plan डालें'); return; }
@@ -384,9 +397,8 @@ $('play').addEventListener('click', () => {
   setPlaying(!state.playing);
 });
 $('seek').addEventListener('input', (e) => {
-  state.t = (Number(e.target.value) / 1000) * renderer.duration();
-  if (state.playing && state.audioBlob) audio.currentTime = state.t;
-  drawNow();
+  seekTo((Number(e.target.value) / 1000) * renderer.duration());
+  editor.follow(state.t);
 });
 $('quality').addEventListener('change', () => { sizeRenderer(); drawNow(); });
 
@@ -399,10 +411,64 @@ function loop(now) {
     state.t = state.audioBlob && !audio.paused ? audio.currentTime : state.t + dt;
     if (state.t >= d) { state.t = d; setPlaying(false); }
     drawNow();
+    editor.follow(state.t);
   }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// ------------------------------------------------------------------ SFX track (code-made sounds)
+let sfxJob = null;
+let sfxTimer = 0;
+function rebuildSfx() {
+  clearTimeout(sfxTimer);
+  sfxTimer = setTimeout(() => { sfxJob = buildSfx(); }, 250);
+}
+async function buildSfx() {
+  const plan = state.plan;
+  let blob = null;
+  try { blob = plan ? await renderSfxTrack(plan.sfx, renderer.duration(), state.sfxVol) : null; } catch (e) { console.warn('sfx', e); }
+  state.sfxBlob = blob;
+  if (sfxEl.src) URL.revokeObjectURL(sfxEl.src);
+  if (blob) sfxEl.src = URL.createObjectURL(blob); else sfxEl.removeAttribute('src');
+  if (state.playing && blob) { sfxEl.currentTime = state.t; sfxEl.play().catch(() => {}); }
+  return blob;
+}
+async function sfxReady() {
+  clearTimeout(sfxTimer);
+  sfxJob = buildSfx();
+  return sfxJob;
+}
+
+// ------------------------------------------------------------------ Layers / edit panel
+function commitEdit() {
+  const { plan } = parsePlan(serializePlan(state.plan), totalDuration());
+  state.plan = plan;
+  renderer.setPlan(plan);
+  store.set('planEdit', serializePlan(plan));
+  rebuildSfx();
+  drawNow();
+}
+const editor = createEditor($('editor'), {
+  plan: () => state.plan,
+  commit: commitEdit,
+  time: () => state.t,
+  seek: (t) => { seekTo(t); },
+  reset: async () => {
+    const raw = await store.get('plan');
+    await store.del('planEdit');
+    if (typeof raw !== 'string') return;
+    state.plan = parsePlan(raw, totalDuration()).plan;
+    renderer.setPlan(state.plan);
+      rebuildSfx();
+    drawNow();
+    editor.render();
+    toast('Claude वाला plan वापस आ गया');
+  },
+  resetSfx: () => { state.plan.sfx = autoSfx(state.plan); commitEdit(); toast('SFX दोबारा लग गए'); },
+  sfxVol: () => state.sfxVol,
+  setSfxVol: (v) => { state.sfxVol = v; store.set('sfxVol', v); rebuildSfx(); },
+});
 
 // ------------------------------------------------------------------ export
 let wakeLock = null;
@@ -435,7 +501,7 @@ $('exportBtn').addEventListener('click', async () => {
     const blob = await exportMP4({
       drawFrame: (t) => renderer.draw(t),
       canvas: renderer.canvas, duration, fps,
-      audio: state.audioBlob, music: state.musicBlob,
+      audio: state.audioBlob, music: state.musicBlob, sfx: await sfxReady(),
       onStatus: status, isCancelled: () => state.cancel,
     });
     const secs = Math.round((performance.now() - t0) / 1000);
@@ -492,6 +558,7 @@ $('demoBtn').addEventListener('click', async () => {
   $('planInput').value = planText;
   store.set('planText', planText);
   store.set('plan', planText);
+  await store.del('planEdit');
   const { plan } = parsePlan(planText, totalDuration());
   await applyPlan(plan);
   toast('Demo भर गया। Images के बिना placeholders दिखेंगे। Step 5 में देखें');
@@ -499,8 +566,8 @@ $('demoBtn').addEventListener('click', async () => {
 
 // ------------------------------------------------------------------ boot
 (async () => {
-  const keys = ['srt', 'settings', 'planText', 'plan', 'audio', 'audioName', 'music', 'musicName', 'step'];
-  const [srt, settings, planText, planRaw, audioBlob, audioName, musicBlob, musicName, step] = await Promise.all(keys.map((k) => store.get(k)));
+  const keys = ['srt', 'settings', 'planText', 'plan', 'audio', 'audioName', 'music', 'musicName', 'step', 'planEdit', 'sfxVol'];
+  const [srt, settings, planText, planRaw, audioBlob, audioName, musicBlob, musicName, step, planEdit, sfxVol] = await Promise.all(keys.map((k) => store.get(k)));
   if (settings) {
     $('topic').value = settings.topic || '';
     if (settings.lang && CAPTION_LANGS[settings.lang]) $('lang').value = settings.lang;
@@ -509,8 +576,10 @@ $('demoBtn').addEventListener('click', async () => {
   if (planText) $('planInput').value = planText;
   if (audioBlob) setAudio(audioBlob, audioName);
   if (musicBlob) setMusic(musicBlob, musicName);
-  if (typeof planRaw === 'string') {
-    try { await applyPlan(parsePlan(planRaw, totalDuration()).plan); } catch { renderCards(); }
+  if (typeof sfxVol === 'number') state.sfxVol = sfxVol;
+  const saved = typeof planEdit === 'string' ? planEdit : planRaw;   // the user's edits win over Claude's original
+  if (typeof saved === 'string') {
+    try { await applyPlan(parsePlan(saved, totalDuration()).plan); } catch { renderCards(); }
   } else renderCards();
   if (document.fonts) {
     Promise.all(['40px "Anton"', '600 40px "Teko"', '40px "Permanent Marker"'].map((f) => document.fonts.load(f)))
@@ -518,3 +587,7 @@ $('demoBtn').addEventListener('click', async () => {
   }
   go(step || 1);
 })();
+$('layersBox').addEventListener('toggle', (e) => {
+  document.body.classList.toggle('editing', e.target.open);
+  if (e.target.open) editor.render();
+});

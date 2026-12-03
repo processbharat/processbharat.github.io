@@ -2,6 +2,7 @@
 // safe, complete plan the renderer can draw. Mistakes are fixed and reported, never fatal if avoidable.
 
 import { extractJSON, secondsLoose } from './parse.js';
+import { SFX_KINDS, autoSfx } from './sfx.js';
 
 export const FAMILIES = ['gold', 'pink', 'rose', 'cyan', 'lavender', 'periwinkle', 'green', 'cream'];
 export const ANIMS = ['drop', 'slide_left', 'slide_right', 'slide_up', 'slide_down', 'pop', 'swing', 'fade', 'none'];
@@ -72,7 +73,7 @@ export function parsePlan(raw, totalDuration = 0) {
   };
 
   const out = worlds.map(({ raw: w, start, end }, wi) => {
-    const size = pt(w.size, [2160, 3840]);
+    const size = pt(w.size, [n(w.WW, 2160), n(w.WH, 3840)]);
     const WW = Math.max(1080, size[0]);
     const WH = Math.max(1920, size[1]);
     const clampT = (t, d) => Math.min(end, Math.max(start, n(t, d)));
@@ -160,14 +161,37 @@ export function parsePlan(raw, totalDuration = 0) {
     warnings.push(`इन images का prompt "images" list में नहीं था: ${[...missingImgs].join(', ')}`);
   }
 
-  return {
-    plan: {
-      version: 2,
-      title: str(root.title),
-      images: [...images.values()].sort((a, b) => 'BSO'.indexOf(a.kind) - 'BSO'.indexOf(b.kind) || a.id.localeCompare(b.id)),
-      worlds: out,
-      captions,
-    },
-    warnings,
+  const plan = {
+    version: 2,
+    title: str(root.title),
+    images: [...images.values()].sort((a, b) => 'BSO'.indexOf(a.kind) - 'BSO'.indexOf(b.kind) || a.id.localeCompare(b.id)),
+    worlds: out,
+    captions,
+    sfx: [],
   };
+
+  // ------------------------------------------------------------ sound effects
+  // Claude's list if it gave one, otherwise a sparse automatic set from the animations.
+  const end = out.length ? out[out.length - 1].end : totalDuration;
+  if (Array.isArray(root.sfx)) {
+    plan.sfx = root.sfx
+      .map((e) => ({
+        t: n(e.t, NaN),
+        kind: pick(e.kind, Object.keys(SFX_KINDS), ''),
+        vol: Math.max(0, Math.min(1.5, n(e.vol, 0.7))),
+        ...(e.dur != null ? { dur: Math.max(0.2, n(e.dur, 1.2)) } : {}),
+      }))
+      .filter((e) => e.kind && Number.isFinite(e.t) && e.t >= 0 && e.t <= end)
+      .sort((a, b) => a.t - b.t);
+  } else {
+    plan.sfx = autoSfx(plan);
+  }
+
+  return { plan, warnings };
+}
+
+/** Plan → JSON text that parsePlan reads back identically (renderer-only fields left out). */
+export function serializePlan(plan) {
+  const skip = new Set(['keys', 'ref', 'lx', 'ly']);
+  return JSON.stringify(plan, (k, v) => (skip.has(k) ? undefined : v), 1);
 }

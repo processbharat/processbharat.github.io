@@ -162,3 +162,37 @@ button:disabled { opacity: .45; }
 .small-note { font-size: 12px; margin-top: -6px; }
 .filebtn.primary { color: #000; }
 .card .btns .filebtn { padding: 10px 6px; font-size: 13px; }
+
+/* v3: sticky preview + Layers / edit panel */
+.stage { position: sticky; top: 58px; z-index: 15; background: var(--bg); display: grid; gap: 8px; padding-bottom: 6px; }
+.layers summary { font-size: 15px; }
+.layers[open] { padding-bottom: 14px; }
+body.editing #canvas { max-height: 40vh; }
+.ed-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; }
+.ed-chip { display: grid; gap: 0; padding: 6px 10px; font-size: 12px; flex: none; }
+.ed-chip span { font-weight: 400; color: var(--muted); font-size: 11px; }
+.ed-chip.on { background: var(--accent); border-color: var(--accent); color: #000; }
+.ed-chip.on span { color: #000; }
+.ed-now { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+.ed-hint { font-size: 12px; margin-bottom: 8px; }
+.ed-sec { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; background: var(--card2); }
+.ed-sec > summary { padding: 10px 12px; font-weight: 800; cursor: pointer; color: var(--text); }
+.ed-body { padding: 0 10px 10px; display: grid; gap: 8px; }
+.ed-item { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; }
+.ed-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.ed-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ed-acts { display: flex; gap: 4px; flex: none; }
+.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
+.mini.del { color: var(--err); }
+.ed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ed-grid label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); min-width: 0; }
+.ed-grid label.full { grid-column: 1 / -1; }
+.ed-grid input, .ed-grid select { padding: 7px 8px; font-size: 14px; border-radius: 8px; min-width: 0; }
+.ed-grid select { padding-right: 22px; background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; }
+.ed-grid input[type=color] { height: 36px; padding: 2px; }
+.ed-chk { display: flex !important; align-items: center; gap: 6px; font-size: 13px !important; color: var(--text) !important; }
+.ed-chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+.ed-vol { display: grid; gap: 4px; font-size: 13px; }
+.ed-vol input { accent-color: var(--accent); }
+.ed-reset { margin-top: 12px; color: var(--err); }
+#editor * { scroll-margin-top: calc(40vh + 140px); scroll-margin-bottom: 100px; }

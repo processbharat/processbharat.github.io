@@ -55,6 +55,7 @@
       <div id="srtWarn" class="msg warn" hidden></div>
       <audio id="audio" preload="auto"></audio>
       <audio id="music" preload="auto" loop></audio>
+      <audio id="sfxAudio" preload="auto"></audio>
     </section>
 
     <!-- STEP 2 -->
@@ -100,14 +101,21 @@
 
     <!-- STEP 5 -->
     <section class="step" data-step="5" hidden>
-      <div class="player">
-        <canvas id="canvas"></canvas>
+      <div class="stage">
+        <div class="player">
+          <canvas id="canvas"></canvas>
+        </div>
+        <div class="scrub">
+          <button id="play" class="round" aria-label="Play">▶</button>
+          <input id="seek" type="range" min="0" max="1000" value="0">
+          <span id="clock">0:00.0</span>
+        </div>
       </div>
-      <div class="scrub">
-        <button id="play" class="round" aria-label="Play">▶</button>
-        <input id="seek" type="range" min="0" max="1000" value="0">
-        <span id="clock">0:00.0</span>
-      </div>
+      <details class="help layers" id="layersBox">
+        <summary>🧩 सारे Layers · Edit करें</summary>
+        <p class="muted">कुछ गलत लगे तो यहाँ बदलें: camera, objects, drawn चीज़ें, captions और SFX। बदलाव तुरंत preview में दिखता है और save रहता है।</p>
+        <div id="editor"></div>
+      </details>
       <div class="opts">
         <label class="field"><span>Quality</span>
           <select id="quality">
