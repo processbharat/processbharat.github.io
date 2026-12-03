@@ -204,6 +204,16 @@ $('srtFile').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
+/** Copy a picked file into memory, so the saved copy stays readable after the tab reloads (Android pickers). */
+async function keepCopy(f) {
+  const buf = await f.arrayBuffer();
+  return new Blob([buf], { type: f.type || '' });
+}
+/** A saved blob that can no longer be read (moved/deleted on the phone) is useless: check before using it. */
+async function readable(blob) {
+  try { await blob.slice(0, 64).arrayBuffer(); return blob.size > 0; } catch { return false; }
+}
+
 function setFileLabel(input, text) { input.parentElement.firstChild.textContent = text; }
 
 function setAudio(blob, name) {
@@ -212,32 +222,44 @@ function setAudio(blob, name) {
   audio.src = blob ? URL.createObjectURL(blob) : '';
   renderer.audioDuration = 0;
   setFileLabel($('audioFile'), blob ? `🎙️ ${name || 'Voiceover'} ✓` : '🎙️ Voiceover audio');
+  setFileLabel($('audioFile5'), blob ? `🎙️ Voiceover ✓ (बदलें)` : '🎙️ Voiceover जोड़ें');
 }
 audio.addEventListener('loadedmetadata', () => { renderer.audioDuration = Number.isFinite(audio.duration) ? audio.duration : 0; checkSync(); if (state.plan) rebuildSfx(); });
-$('audioFile').addEventListener('change', async (e) => {
+async function pickVoice(e) {
   const f = e.target.files[0];
-  if (!f) return;
-  setAudio(f, f.name);
-  await store.set('audio', f);
-  await store.set('audioName', f.name);
   e.target.value = '';
+  if (!f) return;
+  let blob;
+  try { blob = await keepCopy(f); } catch { toast('ये file पढ़ी नहीं जा सकी, दोबारा चुनें'); return; }
+  setAudio(blob, f.name);
+  await store.set('audio', blob);
+  await store.set('audioName', f.name);
   toast('Voiceover जुड़ गया ✓');
+  if (state.editing) editor.render();
+}
+$('audioFile').addEventListener('change', pickVoice);
+$('audioFile5').addEventListener('change', pickVoice);
+audio.addEventListener('error', () => {
+  if (!state.audioBlob) return;
+  toast('Voiceover चल नहीं रहा। 🎙️ से दोबारा डालें');
 });
 
 function setMusic(blob, name) {
   state.musicBlob = blob;
   if (music.src) URL.revokeObjectURL(music.src);
   music.src = blob ? URL.createObjectURL(blob) : '';
-  setFileLabel($('musicFile'), blob ? `🎵 ${name || 'Music'} ✓ (आवाज़ से 20 dB नीचे)` : '🎵 Music bed (optional, आवाज़ से 20 dB नीचे)');
+  setFileLabel($('musicFile'), blob ? `🎵 ${name || 'Music'} ✓ (धीमा, पीछे बजेगा)` : '🎵 Background music (optional, voice नहीं)');
 }
 $('musicFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
-  if (!f) return;
-  setMusic(f, f.name);
-  await store.set('music', f);
-  await store.set('musicName', f.name);
   e.target.value = '';
-  toast('Music जुड़ गया ✓');
+  if (!f) return;
+  let blob;
+  try { blob = await keepCopy(f); } catch { toast('ये file पढ़ी नहीं जा सकी, दोबारा चुनें'); return; }
+  setMusic(blob, f.name);
+  await store.set('music', blob);
+  await store.set('musicName', f.name);
+  toast('Background music जुड़ गया ✓');
 });
 
 // ------------------------------------------------------------------ STEP 2: master prompt
@@ -388,7 +410,7 @@ async function prepareImage(im, blob, save) {
     if (state.thumbs.has(im.id)) URL.revokeObjectURL(state.thumbs.get(im.id));
     if (url) state.thumbs.set(im.id, url);
     state.status.set(im.id, 'ok');
-    if (save) await store.set(`asset:${im.id}`, blob);
+    if (save) await store.set(`asset:${im.id}`, await keepCopy(blob));
   } catch (e) {
     state.status.set(im.id, `नहीं खुली: ${e.message}`);
   }
@@ -500,6 +522,7 @@ function seekTo(t) {
   drawNow();
 }
 $('play').addEventListener('click', () => {
+  if (state.exporting) { toast('Export चल रहा है, पूरा होने दें। Preview बाद में देखें'); return; }
   if (!state.plan) { toast('पहले Scene Plan डालें'); return; }
   if (state.t >= renderer.duration() - 0.05) state.t = 0;
   setPlaying(!state.playing);
@@ -516,7 +539,13 @@ function loop(now) {
   last = now;
   if (state.playing && !state.exporting) {
     const d = renderer.duration();
-    state.t = state.audioBlob && !audio.paused ? audio.currentTime : state.t + dt;
+    // the picture follows its own clock; the voice only corrects it while it is really playing
+    state.t += dt;
+    if (state.audioBlob && !audio.paused && audio.readyState >= 3 && audio.currentTime > 0.05) {
+      if (Math.abs(audio.currentTime - state.t) > 0.15) state.t = audio.currentTime;
+    } else if (state.audioBlob && !audio.paused && audio.readyState >= 2 && Math.abs(audio.currentTime - state.t) > 0.3) {
+      try { audio.currentTime = state.t; } catch { /* not seekable yet */ }
+    }
     if (state.t >= d) { state.t = d; setPlaying(false); }
     drawNow();
     if (state.editing) editor.follow(state.t);
@@ -593,7 +622,10 @@ function setEditing(on) {
   if (on) { if (!state.plan) { toast('पहले Scene Plan डालें'); setEditing(false); return; } editor.render(); }
   else drawNow();
 }
-$('editToggle').addEventListener('click', () => setEditing(!state.editing));
+$('editToggle').addEventListener('click', () => {
+  if (state.exporting) { toast('Export चल रहा है, पूरा होने दें'); return; }
+  setEditing(!state.editing);
+});
 
 // ------------------------------------------------------------------ export
 let wakeLock = null;
@@ -700,8 +732,11 @@ $('demoBtn').addEventListener('click', async () => {
   }
   if (srt) { $('srtInput').value = srt; applyTimestamps(srt, false); }
   if (planText) $('planInput').value = planText;
-  if (audioBlob) setAudio(audioBlob, audioName);
-  if (musicBlob) setMusic(musicBlob, musicName);
+  if (audioBlob) {
+    if (await readable(audioBlob)) setAudio(audioBlob, audioName);
+    else { store.del('audio'); setTimeout(() => toast('पुराना voiceover phone से हट गया है। 🎙️ से दोबारा डालें'), 800); }
+  }
+  if (musicBlob) { if (await readable(musicBlob)) setMusic(musicBlob, musicName); else store.del('music'); }
   if (typeof sfxVol === 'number') state.sfxVol = sfxVol;
   const saved = typeof planEdit === 'string' ? planEdit : planRaw;   // the user's edits win over Claude's original
   if (typeof saved === 'string') {
