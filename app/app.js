@@ -117,6 +117,34 @@ $('tutorial').addEventListener('click', (e) => {
     title="Tutorial" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
 });
 renderTutorial();
+// ------------------------------------------------------------------ install (PWA)
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function showInstall() {
+  const box = $('installBox');
+  if (standalone() || window.PB_PREVIEW) { box.hidden = true; return; }
+  if (installEvt) { box.hidden = false; $('installBtn').hidden = false; return; }
+  if (isIOS) {
+    box.hidden = false;
+    $('installBtn').hidden = true;
+    $('installText').textContent = 'Safari में नीचे Share (⬆️) दबाएँ, फिर "Add to Home Screen" चुनें।';
+  }
+}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; showInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; $('installBox').hidden = true; toast('App install हो गया ✓ Home screen पर "PB Video" देखें'); });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  const { outcome } = await installEvt.userChoice.catch(() => ({}));
+  if (outcome === 'accepted') $('installBox').hidden = true;
+  installEvt = null;
+});
+if ('serviceWorker' in navigator && !window.PB_PREVIEW && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('sw', e));
+}
+showInstall();
+
 $('homeBtn').addEventListener('click', () => go(0));
 $('continueBtn').addEventListener('click', () => go(state.lastStep || 1));
 $('newBtn').addEventListener('click', async () => {
