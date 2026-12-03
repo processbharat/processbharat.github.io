@@ -8,7 +8,7 @@ import { cutoutWhite, cutoutNone, cutoutAlpha, prepBackdrop } from './cutout.js'
 import { exportMP4, cancelExport } from './export.js';
 import * as store from './store.js';
 import { DEMO_SRT, DEMO_PLAN } from './demo.js';
-import { STYLES, DEFAULT_STYLE } from './styles.js';
+import { STYLES, DEFAULT_STYLE, TUTORIAL_URL } from './styles.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,6 +109,27 @@ function renderHome() {
     <div class="style-card soon"><span class="swatch"><i></i><i></i><i></i><i></i></span>
       <b>और styles</b><span class="muted">नए video styles जल्द आ रहे हैं।</span><span class="badge-s">जल्द</span></div>`;
 }
+// Tutorial = our YouTube video (thumbnail; tap plays it right here)
+function youtubeId(url) {
+  const m = String(url).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return m ? m[1] : '';
+}
+function renderTutorial() {
+  const id = youtubeId(TUTORIAL_URL);
+  $('tutorial').innerHTML = id
+    ? `<button class="yt-thumb" data-yt="${id}" aria-label="Tutorial video चलाएँ">
+         <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="">
+         <span class="yt-play">▶</span><span class="yt-label">पूरा tutorial देखें</span></button>
+       <a class="yt-open" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">YouTube app में खोलें ↗</a>`
+    : '<div class="yt-soon"><span>▶</span><b>Tutorial video जल्द आ रहा है</b><p class="muted">Process Bharat YouTube channel पर पूरा तरीका दिखाया जाएगा।</p></div>';
+}
+$('tutorial').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-yt]');
+  if (!b) return;
+  b.outerHTML = `<div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1"
+    title="Tutorial" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+});
+renderTutorial();
 $('homeBtn').addEventListener('click', () => go(0));
 $('nextCard').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(Number(b.dataset.go)); });
 $('continueBtn').addEventListener('click', () => go(state.lastStep || 1));

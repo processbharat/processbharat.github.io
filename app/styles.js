@@ -12,3 +12,6 @@ export const STYLES = [
 ];
 
 export const DEFAULT_STYLE = 'diorama';
+
+// Tutorial video on the Process Bharat YouTube channel. Paste the video link here; empty = "coming soon".
+export const TUTORIAL_URL = '';
