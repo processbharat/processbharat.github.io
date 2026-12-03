@@ -9,6 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+Devanagari:wght@400;700;800;900&family=Permanent+Marker&family=Teko:wght@600&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PB Video">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -31,6 +36,11 @@
       <div class="hero">
         <h1>AI वीडियो मेकर</h1>
         <p class="muted">Voiceover दें, Claude scene plan बनाएगा, आप images डालें, और video phone पर ही बन जाएगा।</p>
+      </div>
+
+      <div id="installBox" class="install-box" hidden>
+        <div><b>📲 App की तरह install करें</b><p class="muted" id="installText">Home screen पर icon बनेगा और app पूरी screen में खुलेगा।</p></div>
+        <button id="installBtn" class="primary">Install</button>
       </div>
 
       <div class="row2">
