@@ -82,7 +82,6 @@ function go(step) {
 function nextSuggestion() {
   const missing = state.plan ? state.plan.images.filter((im) => !haveImage(im.id)).length : 0;
   if (!state.cues.length) return { icon: '🎙️', title: 'Voiceover के timestamps डालें', text: 'SRT paste करें और voiceover audio जोड़ें।', step: 1, btn: 'Step 1 खोलें' };
-  if (!state.audioBlob) return { icon: '🔈', title: 'Voiceover audio नहीं जुड़ा', text: 'Timestamps हैं, पर audio file नहीं। उसके बिना video में आवाज़ नहीं होगी।', step: 1, btn: 'Audio जोड़ें' };
   if (!state.plan) return { icon: '🤖', title: 'Claude से Scene Plan बनवाएँ', text: 'Prompt copy करके Claude में डालें, फिर उसका जवाब Step 3 में paste करें।', step: 2, btn: 'Prompt खोलें' };
   if (missing) return { icon: '🖼️', title: `${missing} images बाकी हैं`, text: 'हर card का prompt copy करें, image बनाएँ और लगाएँ।', step: 4, btn: 'Images खोलें' };
   if (!state.result) return { icon: '🎬', title: 'Video तैयार है, export करें', text: 'Preview देखें, ज़रूरत हो तो Edit करें, फिर MP4 Export करें।', step: 5, btn: 'Video खोलें' };
