@@ -4,7 +4,7 @@ import { renderSfxTrack, autoSfx } from './sfx.js';
 import { createEditor } from './editor.js';
 import { CAPTION_LANGS, buildMasterPrompt, buildFixPrompt, imagePromptList } from './prompts.js';
 import { DioramaRenderer } from './diorama.js';
-import { cutoutWhite, cutoutNone, prepBackdrop } from './cutout.js';
+import { cutoutWhite, cutoutNone, cutoutAlpha, prepBackdrop } from './cutout.js';
 import { exportMP4, cancelExport } from './export.js';
 import * as store from './store.js';
 import { DEMO_SRT, DEMO_PLAN } from './demo.js';
@@ -21,7 +21,8 @@ const state = {
   sfxBlob: null,
   sfxVol: 1,
   thumbs: new Map(),   // image id -> object URL of the prepared preview (cut-out / graded)
-  status: new Map(),   // image id -> 'ok' | 'busy' | error text
+  status: new Map(),
+  cutMode: new Map(),  // image id -> 'alpha' when the user's file was already cut out   // image id -> 'ok' | 'busy' | error text
   t: 0,
   playing: false,
   exporting: false,
@@ -250,10 +251,11 @@ function renderCards() {
       <div class="media ${im.kind === 'O' ? 'navy' : 'portrait'}">
         <span class="badge">${esc(im.id)}</span>
         ${media}
-        <div class="tags"><span>${KIND_LABEL[im.kind]}</span>${im.kind === 'O' && st === 'ok' ? '<span>✂️ cut-out</span>' : ''}</div>
+        <div class="tags"><span>${KIND_LABEL[im.kind]}</span>${im.kind === 'O' && st === 'ok' ? (state.cutMode.get(im.id) === 'alpha' ? '<span>✓ आपका cut</span>' : im.key === 'none' ? '<span>बिना cut</span>' : '<span>✂️ cut-out</span>') : ''}</div>
       </div>
       <div class="body">
         <div class="prompt">${esc(im.prompt || '(prompt नहीं है)')}</div>
+        ${im.kind === 'O' ? cutControls(im) : ''}
         <div class="btns two">
           <button data-act="copy">📋 Prompt copy</button>
           <label class="button attach filebtn">${thumb ? '↻ बदलें' : '＋ Attach'}<input type="file" accept="image/*" data-attach="${esc(im.id)}"></label>
@@ -266,14 +268,36 @@ function renderCards() {
   $('imgCount').classList.toggle('full', have === plan.images.length);
 }
 
+const CUT_MODES = [
+  ['white', '✂️ Auto: सफ़ेद background हटाओ'],
+  ['white_soft', '✂️ नरम: हल्के रंग की चीज़ें (दूध, कागज़)'],
+  ['none', '🖼️ बिना cut: पूरी image वैसी ही'],
+];
+function cutControls(im) {
+  if (state.cutMode.get(im.id) === 'alpha') {
+    return '<p class="cut-note ok">✓ आपकी कटी हुई (transparent) image है, वैसी ही लगी है।</p>';
+  }
+  return `<label class="cut-mode"><span>Cut ठीक नहीं लगा? तरीका बदलें:</span>
+      <select data-cut="${esc(im.id)}">${CUT_MODES.map(([k, t]) => `<option value="${k}"${k === im.key ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <details class="cut-help"><summary>या phone से ख़ुद काटकर डालें (मुफ़्त)</summary>
+      <ol>
+        <li><b>Android (Samsung/Pixel/अधिकतर नए phone):</b> Gallery या Google Photos में image खोलें, object पर देर तक दबाएँ, फिर "Copy" या "Save as image" चुनें।</li>
+        <li><b>iPhone:</b> Photos में object पर देर तक दबाएँ, फिर "Share" से "Save Image" चुनें।</li>
+        <li>वो कटी हुई PNG यहाँ <b>"↻ बदलें"</b> से डालें। App उसे पहचानकर बिना दोबारा काटे लगा देगा।</li>
+      </ol></details>`;
+}
+
 async function prepareImage(im, blob, save) {
   state.status.set(im.id, 'busy');
   if (save) renderCards();
   try {
     let asset;
     if (im.kind === 'O') {
-      let r;
-      if (im.key === 'none') r = await cutoutNone(blob);
+      // an image that is already cut out (transparent PNG) is used as it is
+      let r = await cutoutAlpha(blob).catch(() => null);
+      if (r) state.cutMode.set(im.id, 'alpha');
+      else state.cutMode.delete(im.id);
+      if (r) { /* done */ } else if (im.key === 'none') r = await cutoutNone(blob);
       else {
         const soft = { tol: 22, holes: false };
         try {
@@ -286,7 +310,7 @@ async function prepareImage(im, blob, save) {
         if (!r) throw new Error('object नहीं मिला (पूरी image सफ़ेद है?)');
       }
       asset = { canvas: r.canvas, pad: r.canvas.pad, inner: r.canvas.inner };
-      if (r.cover < 0.08) toast(`${im.id}: cut-out बहुत पतला लग रहा है, image check करें`);
+      if (r.cover < 0.08 && !state.cutMode.has(im.id)) toast(`${im.id}: cut-out बहुत पतला लग रहा है, image check करें`);
     } else {
       asset = await prepBackdrop(blob);
     }
@@ -309,6 +333,20 @@ $('cards').addEventListener('click', (e) => {
   if (btn.dataset.act === 'copy') copy(im.prompt, `${id} prompt copy ✓`);
 });
 $('cards').addEventListener('change', async (e) => {
+  const cut = e.target.closest('select[data-cut]');
+  if (cut) {
+    const id = cut.dataset.cut;
+    const im0 = state.plan.images.find((x) => x.id === id);
+    if (!im0) return;
+    im0.key = cut.value;
+    commitEdit();                                   // saves the choice with the plan
+    const im = state.plan.images.find((x) => x.id === id);
+    const blob = await store.get(`asset:${id}`);
+    if (blob) { await prepareImage(im, blob, false); drawNow(); }
+    renderCards();
+    toast(blob ? `${id}: नया cut लग गया` : `${id}: तरीका save हुआ, image डालने पर लगेगा`);
+    return;
+  }
   const input = e.target.closest('input[data-attach]');
   if (!input) return;
   const f = input.files[0];

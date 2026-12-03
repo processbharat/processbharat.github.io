@@ -249,3 +249,12 @@ body.editing { padding-bottom: env(safe-area-inset-bottom); }
 .ed-vol input { accent-color: var(--accent); }
 .ed-reset { color: var(--err); }
 .props * { scroll-margin-top: calc(57vh + 120px); }
+
+/* v4: cut-out controls on object cards */
+.cut-mode { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.cut-mode select { font-size: 14px; padding: 9px 30px 9px 10px; }
+.cut-note { font-size: 13px; }
+.cut-note.ok { color: var(--ok); }
+.cut-help { font-size: 13px; color: #c7cbd1; }
+.cut-help summary { font-weight: 700; color: var(--text); cursor: pointer; }
+.cut-help ol { padding-left: 18px; margin-top: 6px; display: grid; gap: 6px; }

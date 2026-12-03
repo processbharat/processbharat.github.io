@@ -92,6 +92,30 @@ export async function cutoutWhite(blob, { tol = 60, holes = true, maxSide = 1400
 }
 
 /** Keep the image as it is (already transparent PNG, or a photo print) but add the baked shadow. */
+/**
+ * Already-cut images (transparent PNG / WebP, e.g. from the phone gallery's "cut out subject"):
+ * use their own transparency, trim the empty border. Returns null when the image has no real transparency.
+ */
+export async function cutoutAlpha(blob, maxSide = 1400) {
+  const c = await toCanvas(blob, maxSide);
+  const { width: w, height: h } = c;
+  const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let clear = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const a = d[(y * w + x) * 4 + 3];
+      if (a < 16) clear++;
+      else if (a > 96) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+  }
+  if (clear < w * h * 0.02 || x1 < 0) return null;
+  const cw = x1 - x0 + 3, ch = y1 - y0 + 3;
+  const crop = document.createElement('canvas');
+  crop.width = cw; crop.height = ch;
+  crop.getContext('2d').drawImage(c, x0 - 1, y0 - 1, cw, ch, 0, 0, cw, ch);
+  return { canvas: withShadow(crop), cover: 1 - clear / (w * h) };
+}
+
 export async function cutoutNone(blob, maxSide = 1400) {
   return { canvas: withShadow(await toCanvas(blob, maxSide)), cover: 1 };
 }
