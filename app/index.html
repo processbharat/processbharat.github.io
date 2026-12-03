@@ -154,7 +154,10 @@
           <select id="fps"><option>24</option><option selected>30</option></select>
         </label>
       </div>
-      <label class="filebtn">🎵 Music bed (optional, आवाज़ से 20 dB नीचे)<input id="musicFile" type="file" accept="audio/*"></label>
+      <div class="row2">
+        <label class="filebtn">🎙️ Voiceover जोड़ें<input id="audioFile5" type="file" accept="audio/*,video/mp4"></label>
+        <label class="filebtn">🎵 Background music (optional, voice नहीं)<input id="musicFile" type="file" accept="audio/*"></label>
+      </div>
       <button id="exportBtn" class="primary block">⬇ MP4 Export (phone पर ही)</button>
       <div id="exportBox" class="progress" hidden>
         <div class="pbar"><div id="pbarFill"></div></div>

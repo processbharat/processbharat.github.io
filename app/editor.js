@@ -183,6 +183,7 @@ export function createEditor(els, api) {
                 ${rows.map((r) => `<div class="tl-lane" style="top:${r.y}px;height:${r.h}px"></div>`).join('')}
                 ${its.map(clip).join('')}
                 <canvas class="tl-wave" style="left:${x(0)};top:${R.voice.y}px;height:${R.voice.h}px"></canvas>
+                <span class="tl-vmsg" style="left:${x(0)};top:${R.voice.y + 7}px"></span>
               </div>
             </div>
           </div>
@@ -224,7 +225,10 @@ export function createEditor(els, api) {
     const cv = els.timeline.querySelector('.tl-wave');
     if (!cv) return;
     const blob = api.audioBlob();
-    if (!blob) { cv.width = 1; return; }
+    const msg = els.timeline.querySelector('.tl-vmsg');
+    const say = (t) => { if (msg) msg.textContent = t; };
+    if (!blob) { cv.width = 1; say('Voice नहीं जुड़ा: नीचे "🎙️ Voiceover जोड़ें" दबाएँ'); return; }
+    say('');
     if (peaksFor !== blob) {
       peaksFor = blob;
       peaks = null;
@@ -242,7 +246,7 @@ export function createEditor(els, api) {
       } catch { peaks = null; }
       if (!els.timeline.contains(cv)) return drawWave();
     }
-    if (!peaks) return;
+    if (!peaks) { say('ये voice file पढ़ी नहीं जा सकी: 🎙️ से दोबारा डालें'); return; }
     const W = Math.min(30000, Math.ceil((peaks.length / 50) * pps));
     const H = 30;
     cv.width = W; cv.height = H; cv.style.width = `${W}px`;
