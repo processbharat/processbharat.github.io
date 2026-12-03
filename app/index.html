@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="PB Video">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="at-home">
   <header class="top">
     <button id="homeBtn" class="brand" aria-label="Home">PROCESS <span>BHARAT</span></button>
     <button id="demoBtn" class="ghost small">Demo भरें</button>
@@ -32,7 +32,7 @@
 
   <main>
     <!-- HOME -->
-    <section class="step home" data-step="0" hidden>
+    <section class="step home" data-step="0">
       <div class="hero">
         <h1>AI वीडियो मेकर</h1>
         <p class="muted">Voiceover दें, Claude scene plan बनाएगा, आप images डालें, और video phone पर ही बन जाएगा।</p>
@@ -65,7 +65,7 @@
     </section>
 
     <!-- STEP 1 -->
-    <section class="step" data-step="1">
+    <section class="step" data-step="1" hidden>
       <h2>Voiceover के timestamps डालें</h2>
       <p class="muted">SRT, VTT या "00:03 - 00:07 text" जैसी lines, कुछ भी चलेगा।</p>
 
