@@ -258,3 +258,33 @@ body.editing { padding-bottom: env(safe-area-inset-bottom); }
 .cut-help { font-size: 13px; color: #c7cbd1; }
 .cut-help summary { font-weight: 700; color: var(--text); cursor: pointer; }
 .cut-help ol { padding-left: 18px; margin-top: 6px; display: grid; gap: 6px; }
+
+/* v5: Home */
+#homeBtn { background: none; border: 0; padding: 0; color: var(--text); font-weight: 900; letter-spacing: 1px; font-size: 18px; }
+body.at-home .steps, body.at-home .nextbar { display: none; }
+body.at-home { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.home { gap: 16px; }
+.home h3 { font-size: 17px; font-weight: 800; margin-top: 6px; }
+.hero h1 { font-size: 28px; font-weight: 900; line-height: 1.25; }
+.hero p { margin-top: 6px; font-size: 15px; }
+.next-card { background: linear-gradient(160deg, #1f1408, var(--card)); border: 1px solid #5a3510; border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
+.next-label { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: .5px; }
+.next-row { display: flex; gap: 12px; align-items: flex-start; }
+.next-icon { font-size: 30px; line-height: 1; }
+.next-row b { font-size: 17px; }
+.next-row p { margin-top: 2px; }
+.row2.one { grid-template-columns: 1fr; }
+.style-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.style-card { display: grid; gap: 6px; align-content: start; text-align: left; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 400; }
+.style-card b { font-size: 15px; font-weight: 800; }
+.style-card .muted { font-size: 12px; line-height: 1.4; }
+.style-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.style-card.soon { opacity: .55; }
+.swatch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; height: 26px; }
+.swatch i { border-radius: 5px; background: var(--card2); }
+.badge-s { justify-self: start; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; background: var(--card2); border: 1px solid var(--line); }
+.style-card.on .badge-s { background: var(--accent); border-color: var(--accent); color: #000; }
+.tut { display: grid; gap: 8px; }
+.tut .help p { margin-top: 8px; }
+.tips { padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: #c7cbd1; }
+.home .row2 { grid-template-columns: 1fr; }

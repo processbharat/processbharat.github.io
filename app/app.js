@@ -8,6 +8,7 @@ import { cutoutWhite, cutoutNone, cutoutAlpha, prepBackdrop } from './cutout.js'
 import { exportMP4, cancelExport } from './export.js';
 import * as store from './store.js';
 import { DEMO_SRT, DEMO_PLAN } from './demo.js';
+import { STYLES, DEFAULT_STYLE } from './styles.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,17 +63,78 @@ async function copy(text, label = 'Copy हो गया ✓') {
 }
 
 function go(step) {
-  state.step = Math.min(5, Math.max(1, step));
+  state.step = Math.min(5, Math.max(0, step));
+  const home = state.step === 0;
+  document.body.classList.toggle('at-home', home);
   document.querySelectorAll('section.step').forEach((s) => { s.hidden = Number(s.dataset.step) !== state.step; });
   document.querySelectorAll('.steps button').forEach((b) => b.classList.toggle('active', Number(b.dataset.step) === state.step));
-  $('prevBtn').style.visibility = state.step === 1 ? 'hidden' : 'visible';
+  $('prevBtn').textContent = state.step === 1 ? '🏠 Home' : '← पीछे';
   $('nextBtn').textContent = state.step === 5 ? 'Export ↓' : 'आगे →';
+  if (home) renderHome();
   if (state.step === 2) refreshPrompt();
   if (state.step === 5) { sizeRenderer(); drawNow(); }
-  if (state.step !== 5) setPlaying(false);
+  if (state.step !== 5) { setPlaying(false); if (state.editing) setEditing(false); }
   window.scrollTo({ top: 0 });
-  store.set('step', state.step);
+  if (!home) { state.lastStep = state.step; store.set('step', state.step); }
 }
+
+// ------------------------------------------------------------------ HOME
+function nextSuggestion() {
+  const missing = state.plan ? state.plan.images.filter((im) => !haveImage(im.id)).length : 0;
+  if (!state.cues.length) return { icon: '🎙️', title: 'Voiceover के timestamps डालें', text: 'SRT paste करें और voiceover audio जोड़ें।', step: 1, btn: 'Step 1 खोलें' };
+  if (!state.audioBlob) return { icon: '🔈', title: 'Voiceover audio नहीं जुड़ा', text: 'Timestamps हैं, पर audio file नहीं। उसके बिना video में आवाज़ नहीं होगी।', step: 1, btn: 'Audio जोड़ें' };
+  if (!state.plan) return { icon: '🤖', title: 'Claude से Scene Plan बनवाएँ', text: 'Prompt copy करके Claude में डालें, फिर उसका जवाब Step 3 में paste करें।', step: 2, btn: 'Prompt खोलें' };
+  if (missing) return { icon: '🖼️', title: `${missing} images बाकी हैं`, text: 'हर card का prompt copy करें, image बनाएँ और लगाएँ।', step: 4, btn: 'Images खोलें' };
+  if (!state.result) return { icon: '🎬', title: 'Video तैयार है, export करें', text: 'Preview देखें, ज़रूरत हो तो Edit करें, फिर MP4 Export करें।', step: 5, btn: 'Video खोलें' };
+  return { icon: '✅', title: 'Video बन गया!', text: 'Download या Share कर दिया हो, तो "नया video" से अगला शुरू करें।', step: 5, btn: 'Video देखें' };
+}
+function renderHome() {
+  const n = nextSuggestion();
+  $('nextCard').innerHTML = `<span class="next-label">अगला कदम</span>
+    <div class="next-row"><span class="next-icon">${n.icon}</span><div><b>${esc(n.title)}</b><p class="muted">${esc(n.text)}</p></div></div>
+    <button class="primary block" data-go="${n.step}">${esc(n.btn)} →</button>`;
+  const has = state.cues.length || state.plan;
+  $('continueBtn').hidden = !has;
+  $('continueBtn').textContent = state.plan?.title ? `▶ जारी रखें: ${state.plan.title}` : '▶ जारी रखें';
+  $('newBtn').classList.toggle('primary', !has);
+  $('newBtn').textContent = has ? '＋ नया video' : '＋ नया video शुरू करें';
+  $('newBtn').parentElement.classList.toggle('one', !has);
+  const cur = state.style || DEFAULT_STYLE;
+  $('styleList').innerHTML = STYLES.map((st) => `
+    <button class="style-card ${st.id === cur ? 'on' : ''}" data-style="${st.id}" ${st.ready ? '' : 'disabled'}>
+      <span class="swatch">${st.swatch.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+      <b>${esc(st.name)}</b><span class="muted">${esc(st.desc)}</span>
+      <span class="badge-s">${st.id === cur ? '✓ चुना हुआ' : st.ready ? 'चुनें' : 'जल्द'}</span>
+    </button>`).join('') + `
+    <div class="style-card soon"><span class="swatch"><i></i><i></i><i></i><i></i></span>
+      <b>और styles</b><span class="muted">नए video styles जल्द आ रहे हैं।</span><span class="badge-s">जल्द</span></div>`;
+}
+$('homeBtn').addEventListener('click', () => go(0));
+$('nextCard').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(Number(b.dataset.go)); });
+$('continueBtn').addEventListener('click', () => go(state.lastStep || 1));
+$('newBtn').addEventListener('click', async () => {
+  if ((state.cues.length || state.plan) && !state.newOk) {
+    state.newOk = true;
+    $('newBtn').textContent = 'पक्का? अभी का project हट जाएगा। दोबारा दबाएँ';
+    setTimeout(() => { state.newOk = false; renderHome(); }, 4000);
+    return;
+  }
+  state.newOk = false;
+  for (const k of await store.keys()) {
+    if (String(k).startsWith('asset:') || ['srt', 'planText', 'plan', 'planEdit', 'audio', 'audioName', 'step'].includes(k)) await store.del(k);
+  }
+  await store.set('step', 1);
+  await store.set('openStep', 1);
+  location.reload();
+});
+$('styleList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-style]');
+  if (!b || b.disabled) return;
+  state.style = b.dataset.style;
+  store.set('style', state.style);
+  renderHome();
+});
+$('tutDemo').addEventListener('click', () => $('demoBtn').click());
 
 const haveImage = (id) => state.status.get(id) === 'ok';
 
@@ -88,7 +150,7 @@ function markDone() {
 }
 
 document.querySelectorAll('.steps button').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.step))));
-$('prevBtn').addEventListener('click', () => go(state.step - 1));
+$('prevBtn').addEventListener('click', () => go(state.step - 1));   // step 1 → home
 $('nextBtn').addEventListener('click', () => {
   if (state.step === 1 && !state.cues.length) { toast('पहले timestamps डालें'); return; }
   if (state.step === 3 && !state.plan) { toast('पहले "Scenes बनाओ" दबाएँ'); return; }
@@ -617,13 +679,14 @@ $('demoBtn').addEventListener('click', async () => {
   await store.del('planEdit');
   const { plan } = parsePlan(planText, totalDuration());
   await applyPlan(plan);
-  toast('Demo भर गया। Images के बिना placeholders दिखेंगे। Step 5 में देखें');
+  toast('Demo भर गया। ▶ दबाकर देखें');
+  go(5);
 });
 
 // ------------------------------------------------------------------ boot
 (async () => {
-  const keys = ['srt', 'settings', 'planText', 'plan', 'audio', 'audioName', 'music', 'musicName', 'step', 'planEdit', 'sfxVol'];
-  const [srt, settings, planText, planRaw, audioBlob, audioName, musicBlob, musicName, step, planEdit, sfxVol] = await Promise.all(keys.map((k) => store.get(k)));
+  const keys = ['srt', 'settings', 'planText', 'plan', 'audio', 'audioName', 'music', 'musicName', 'step', 'planEdit', 'sfxVol', 'style', 'openStep'];
+  const [srt, settings, planText, planRaw, audioBlob, audioName, musicBlob, musicName, step, planEdit, sfxVol, style, openStep] = await Promise.all(keys.map((k) => store.get(k)));
   if (settings) {
     $('topic').value = settings.topic || '';
     if (settings.lang && CAPTION_LANGS[settings.lang]) $('lang').value = settings.lang;
@@ -641,5 +704,7 @@ $('demoBtn').addEventListener('click', async () => {
     Promise.all(['40px "Anton"', '600 40px "Teko"', '40px "Permanent Marker"'].map((f) => document.fonts.load(f)))
       .then(() => drawNow()).catch(() => {});
   }
-  go(step || 1);
+  state.style = style || DEFAULT_STYLE;
+  state.lastStep = step || 1;
+  if (openStep) { store.del('openStep'); go(openStep); } else go(0);   // the app opens on Home
 })();
