@@ -1,0 +1,519 @@
+{
+ "title": "Chewing gum 7 saal pet mein chipki rehti hai?",
+ "images": [
+  {
+   "id": "B01-teal",
+   "kind": "B",
+   "prompt": "Photorealistic top-down view of an empty teal-green woven cotton tablecloth filling the entire frame, color around #0B6D71, fine fabric texture, soft warm studio light from the top left, gentle darker vignette at the edges, absolutely no objects, no text, vertical 9:16, high detail."
+  },
+  {
+   "id": "S04a-gut-relaxed",
+   "kind": "S",
+   "prompt": "A friendly 3D educational school-science illustration of the inside of a soft, round, tube-shaped food passage in the human body, gently wavy pink-orange and maroon walls with smooth rounded ring-shaped folds leading upward into the distance, the passage relaxed and wide open, a clear empty path down the middle, smooth glossy clay-like surfaces, Close-up camera view from inside, the scene fills the whole frame edge to edge with no white or empty background, dark moody cinematic lighting with deep shadows and a warm golden glow in the center, blurry soft edges, like a scene from a science documentary, vertical 9:16."
+  },
+  {
+   "id": "S04b-gut-squeeze",
+   "kind": "S",
+   "prompt": "The same friendly 3D educational school-science illustration of the inside of a soft, round, tube-shaped food passage in the human body, the same gently wavy pink-orange and maroon walls with smooth rounded ring-shaped folds leading upward into the distance, but the lower ring-shaped folds are gently squeezed inward so the passage is narrower at the bottom and wide open at the top, the same smooth glossy clay-like surfaces, Close-up camera view from inside, the scene fills the whole frame edge to edge with no white or empty background, dark moody cinematic lighting with deep shadows and a warm golden glow in the center, blurry soft edges, like a scene from a science documentary, vertical 9:16."
+  },
+  {
+   "id": "O01-gum-pack",
+   "kind": "O",
+   "key": "white",
+   "prompt": "An open pack of plain pink chewing gum sticks with a few sticks half pulled out and one silver foil wrapper peeled open, plain unbranded wrapper with no logo, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O02-gum-chewed",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A single small lump of chewed pink chewing gum, soft rounded irregular shape with a slightly glossy surface, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O03-hand-gum",
+   "kind": "O",
+   "key": "white",
+   "prompt": "An Indian adult hand reaching in from the bottom, holding a single stick of pink chewing gum between thumb and index finger, seen from above, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O04-calendar-stack",
+   "kind": "O",
+   "key": "white_soft",
+   "prompt": "A thick stack of plain tear-off wall calendar pages with empty blank date grids and slightly curled yellowed edges, a red binding strip at the top, no numbers, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O05-stomach",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A friendly 3D school-science illustration of a human stomach shaped like a smooth, soft pink J-shaped pouch with a short tube at the top and at the bottom, glossy clay-like finish, cute and clean, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O07-hand-wag",
+   "kind": "O",
+   "key": "white",
+   "prompt": "An Indian adult hand reaching in from the side with the index finger raised as if wagging \"no\", seen from above, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O08-food-bits",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A small loose cluster of cooked white rice grains, a few green peas and a small torn piece of roti, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  }
+ ],
+ "worlds": [
+  {
+   "id": "W1",
+   "start": 0,
+   "end": 14.95,
+   "backdrop": "B01-teal",
+   "color": "#0B6D71",
+   "size": [
+    2160,
+    3840
+   ],
+   "enter": "cut",
+   "exit": "zoom",
+   "exit_at": [
+    840,
+    1950
+   ],
+   "objects": [
+    {
+     "img": "O01-gum-pack",
+     "layer": "mid",
+     "x": 1080,
+     "y": 2350,
+     "w": 760,
+     "rot": -6,
+     "in": 0,
+     "anim": "none"
+    },
+    {
+     "img": "O03-hand-gum",
+     "layer": "front",
+     "x": 860,
+     "y": 2700,
+     "w": 480,
+     "rot": 8,
+     "in": 0.6,
+     "anim": "slide_up",
+     "out": 2.2
+    },
+    {
+     "img": "O04-calendar-stack",
+     "layer": "mid",
+     "x": 1500,
+     "y": 1950,
+     "w": 420,
+     "rot": 5,
+     "in": 1.45,
+     "anim": "drop"
+    },
+    {
+     "img": "O05-stomach",
+     "layer": "mid",
+     "x": 780,
+     "y": 1900,
+     "w": 560,
+     "rot": -3,
+     "in": 2.45,
+     "anim": "pop"
+    },
+    {
+     "img": "O07-hand-wag",
+     "layer": "front",
+     "x": 1450,
+     "y": 2450,
+     "w": 480,
+     "rot": -10,
+     "in": 7.1,
+     "anim": "slide_left",
+     "out": 9.0
+    },
+    {
+     "img": "O02-gum-chewed",
+     "layer": "mid",
+     "x": 840,
+     "y": 1950,
+     "w": 300,
+     "rot": 0,
+     "in": 10.0,
+     "anim": "pop"
+    }
+   ],
+   "drawn": [
+    {
+     "kind": "thread",
+     "x": 1080,
+     "y": 2350,
+     "to": [
+      780,
+      1900
+     ],
+     "in": 3.2,
+     "out": 9.3
+    },
+    {
+     "kind": "cross",
+     "x": 1080,
+     "y": 2250,
+     "size": 280,
+     "in": 7.6,
+     "out": 9.3
+    },
+    {
+     "kind": "ring",
+     "x": 840,
+     "y": 1950,
+     "r": 200,
+     "in": 10.6
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "x": 1080,
+     "y": 2350,
+     "zoom": 2.8
+    },
+    {
+     "t": 0.05,
+     "x": 1080,
+     "y": 2350,
+     "zoom": 1,
+     "move": 0.6,
+     "ease": "out"
+    },
+    {
+     "t": 1.35,
+     "x": 1480,
+     "y": 2050,
+     "zoom": 1.2,
+     "move": 0.6
+    },
+    {
+     "t": 2.35,
+     "x": 900,
+     "y": 1950,
+     "zoom": 1.15,
+     "move": 0.6
+    },
+    {
+     "t": 4.1,
+     "x": 1120,
+     "y": 2150,
+     "zoom": 0.8,
+     "move": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": 6.8,
+     "x": 1100,
+     "y": 2200,
+     "zoom": 1.05,
+     "move": 0.7
+    },
+    {
+     "t": 9.3,
+     "x": 860,
+     "y": 1950,
+     "zoom": 1.35,
+     "move": 0.8
+    },
+    {
+     "t": 11.4,
+     "x": 920,
+     "y": 2000,
+     "zoom": 1.1,
+     "move": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": 13.4,
+     "x": 840,
+     "y": 1950,
+     "zoom": 1.3,
+     "move": 0.8
+    }
+   ]
+  },
+  {
+   "id": "W2",
+   "start": 14.95,
+   "end": 21.0,
+   "backdrop": "S04a-gut-relaxed",
+   "color": "#AE5510",
+   "size": [
+    2160,
+    3840
+   ],
+   "enter": "zoom",
+   "enter_at": [
+    1080,
+    2500
+   ],
+   "exit": "cut",
+   "swaps": [
+    {
+     "t": 16.6,
+     "backdrop": "S04b-gut-squeeze"
+    }
+   ],
+   "objects": [
+    {
+     "img": "O02-gum-chewed",
+     "layer": "mid",
+     "x": 1080,
+     "y": 2500,
+     "w": 320,
+     "rot": 0,
+     "in": 14.95,
+     "anim": "none"
+    },
+    {
+     "img": "O08-food-bits",
+     "layer": "mid",
+     "x": 1280,
+     "y": 2280,
+     "w": 380,
+     "rot": 10,
+     "in": 17.2,
+     "anim": "slide_up"
+    }
+   ],
+   "drawn": [
+    {
+     "kind": "ring",
+     "x": 1080,
+     "y": 2500,
+     "r": 230,
+     "in": 15.4
+    }
+   ],
+   "camera": [
+    {
+     "t": 14.95,
+     "x": 1080,
+     "y": 2500,
+     "zoom": 1.15
+    },
+    {
+     "t": 16.3,
+     "x": 980,
+     "y": 2400,
+     "zoom": 0.95,
+     "move": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": 17.0,
+     "x": 1180,
+     "y": 2380,
+     "zoom": 1.1,
+     "move": 0.7
+    },
+    {
+     "t": 18.6,
+     "x": 1180,
+     "y": 2250,
+     "zoom": 1.25,
+     "move": 0.9
+    },
+    {
+     "t": 20.0,
+     "x": 1150,
+     "y": 2150,
+     "zoom": 1.35,
+     "move": 0.8
+    }
+   ]
+  },
+  {
+   "id": "W3",
+   "start": 21.0,
+   "end": 25.45,
+   "backdrop": "B01-teal",
+   "color": "#0B6D71",
+   "size": [
+    2160,
+    3840
+   ],
+   "enter": "cut",
+   "exit": "cut",
+   "objects": [
+    {
+     "img": "O01-gum-pack",
+     "layer": "mid",
+     "x": 1080,
+     "y": 2350,
+     "w": 760,
+     "rot": -6,
+     "in": 21.0,
+     "anim": "none"
+    },
+    {
+     "img": "O04-calendar-stack",
+     "layer": "mid",
+     "x": 1500,
+     "y": 1950,
+     "w": 420,
+     "rot": 5,
+     "in": 21.0,
+     "anim": "none"
+    },
+    {
+     "img": "O05-stomach",
+     "layer": "mid",
+     "x": 780,
+     "y": 1900,
+     "w": 560,
+     "rot": -3,
+     "in": 21.0,
+     "anim": "none"
+    }
+   ],
+   "drawn": [
+    {
+     "kind": "tag",
+     "text": "2-3 DAYS",
+     "x": 1500,
+     "y": 2230,
+     "w": 330,
+     "in": 21.6
+    },
+    {
+     "kind": "check",
+     "x": 820,
+     "y": 1950,
+     "size": 260,
+     "in": 23.3
+    }
+   ],
+   "camera": [
+    {
+     "t": 21.0,
+     "x": 1500,
+     "y": 2050,
+     "zoom": 1.4
+    },
+    {
+     "t": 21.05,
+     "x": 1500,
+     "y": 2050,
+     "zoom": 1.1,
+     "move": 0.7,
+     "ease": "out"
+    },
+    {
+     "t": 22.6,
+     "x": 900,
+     "y": 1950,
+     "zoom": 1.2,
+     "move": 0.7
+    },
+    {
+     "t": 24.1,
+     "x": 1120,
+     "y": 2150,
+     "zoom": 0.8,
+     "move": 0.9,
+     "ease": "out"
+    }
+   ]
+  }
+ ],
+ "captions": [
+  {
+   "t": 5.0,
+   "label": "CHILDHOOD SCARE",
+   "accent": "7 YEARS?",
+   "accent_t": 6.0,
+   "color": "gold"
+  },
+  {
+   "t": 7.4,
+   "label": "THE TRUTH",
+   "accent": "TOTALLY FALSE",
+   "accent_t": 8.2,
+   "color": "pink"
+  },
+  {
+   "t": 10.0,
+   "label": "GUM BASE",
+   "accent": "NOT DIGESTED",
+   "accent_t": 11.6,
+   "color": "gold"
+  },
+  {
+   "t": 12.6,
+   "label": "BUT IT",
+   "accent": "DOESN'T STICK",
+   "accent_t": 13.6,
+   "color": "pink"
+  },
+  {
+   "t": 16.6,
+   "label": "GUT MUSCLES",
+   "accent": "PUSH IT ALONG",
+   "accent_t": 18.4,
+   "color": "cyan"
+  },
+  {
+   "t": 21.3,
+   "label": "GONE IN",
+   "accent": "2-3 DAYS",
+   "accent_t": 21.9,
+   "color": "gold"
+  },
+  {
+   "t": 23.0,
+   "label": "SAFELY",
+   "accent": "OUT",
+   "accent_t": 23.6,
+   "color": "pink"
+  },
+  {
+   "t": 24.5,
+   "label": "TELL US",
+   "accent": "IN THE COMMENTS",
+   "accent_t": 24.9,
+   "color": "gold"
+  }
+ ],
+ "sfx": [
+  {
+   "t": 1.85,
+   "kind": "thud",
+   "vol": 0.6
+  },
+  {
+   "t": 2.45,
+   "kind": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 7.6,
+   "kind": "buzz",
+   "vol": 0.5
+  },
+  {
+   "t": 10.0,
+   "kind": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 14.95,
+   "kind": "whoosh",
+   "vol": 0.8
+  },
+  {
+   "t": 17.2,
+   "kind": "swish",
+   "vol": 0.4
+  },
+  {
+   "t": 23.3,
+   "kind": "ding",
+   "vol": 0.5
+  }
+ ]
+}
