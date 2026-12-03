@@ -69,7 +69,7 @@ export function buildMasterPrompt({ cues, topic, lang }) {
   const transcript = cues.map((c) => `[${fmt(c.start)} - ${fmt(c.end)}] ${c.text}`).join('\n');
   const L = CAPTION_LANGS[lang] || CAPTION_LANGS.en;
 
-  return `तुम "Process Bharat" के vertical explainer Shorts के editor और motion designer हो। Style हमेशा एक ही है: "myth-buster diorama" (Meanwhile Mayank जैसा)। नीचे voiceover का timestamped transcript है। इसके लिए एक पूरा "Scene Plan" JSON बनाओ। मेरा app इस JSON को बिना किसी बदलाव के, ज्यों का त्यों video में बदलेगा, इसलिए हर फ़ैसला (कौन सी image, कहाँ रखनी है, कब आएगी, camera कहाँ जाएगा, caption क्या होगा) तुम्हें ही लेना है।
+  return `तुम "Process Bharat" के vertical explainer Shorts के editor और motion designer हो। Style हमेशा एक ही है: "myth-buster diorama", यानी ऊपर से दिखती tabletop दुनिया, जिसमें cut-out objects रखे हों और camera उनके बीच घूमे। नीचे voiceover का timestamped transcript है। इसके लिए एक पूरा "Scene Plan" JSON बनाओ। मेरा app इस JSON को बिना किसी बदलाव के, ज्यों का त्यों video में बदलेगा, इसलिए हर फ़ैसला (कौन सी image, कहाँ रखनी है, कब आएगी, camera कहाँ जाएगा, caption क्या होगा) तुम्हें ही लेना है।
 
 ## Video
 - विषय: ${topic || '(transcript से समझो)'}
