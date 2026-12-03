@@ -1,0 +1,509 @@
+{
+ "title": "Khane ke baad paani peena galat hai?",
+ "images": [
+  {
+   "id": "B01-teal",
+   "kind": "B",
+   "prompt": "Photorealistic top-down view of an empty teal-green woven cotton tablecloth filling the entire frame, color around #0B6D71, fine fabric texture, soft warm studio light from the top left, gentle darker vignette at the edges, absolutely no objects, no text, vertical 9:16, high detail."
+  },
+  {
+   "id": "S01-stomach-inside",
+   "kind": "S",
+   "prompt": "A friendly 3D educational school-science illustration of the inside of a soft round pouch-shaped stomach, warm orange and maroon glossy folded walls, soft rounded ridges, Close-up camera view from inside, the scene fills the whole frame edge to edge with no white or empty background, dark moody cinematic lighting with deep shadows and a warm golden glow in the center, blurry soft edges, like a scene from a science documentary, vertical 9:16."
+  },
+  {
+   "id": "O01-thali",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A steel thali with rice, dal, green sabzi, raita in small katoris and one roti, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O02-water-glass",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A clear glass of drinking water, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O03-stomach",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A friendly 3D school-science illustration of a human stomach shaped like a smooth soft pink J-shaped pouch, glossy clay-like finish, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O04-flame",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A small cartoon-like orange and yellow flame, glossy clay-like 3D illustration, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O05-water-jug",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A large steel water jug full of water, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O06-food-bits",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A small loose cluster of cooked white rice grains, a few green peas and a small torn piece of roti, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  },
+  {
+   "id": "O07-water-drop",
+   "kind": "O",
+   "key": "white",
+   "prompt": "A single glossy blue water drop, clay-like 3D illustration, top-down product photo shot from directly above, soft even studio light, no cast shadow, isolated on a plain pure white background, photorealistic, high detail, no text."
+  }
+ ],
+ "worlds": [
+  {
+   "id": "W1",
+   "start": 0,
+   "end": 9.4,
+   "backdrop": "B01-teal",
+   "color": "#0B6D71",
+   "size": [
+    2160,
+    3840
+   ],
+   "enter": "cut",
+   "exit": "zoom",
+   "exit_at": [
+    700,
+    1820
+   ],
+   "objects": [
+    {
+     "img": "O01-thali",
+     "layer": "mid",
+     "x": 1080,
+     "y": 2480,
+     "w": 780,
+     "rot": -4,
+     "in": 0,
+     "anim": "none"
+    },
+    {
+     "img": "O02-water-glass",
+     "layer": "mid",
+     "x": 1600,
+     "y": 1980,
+     "w": 300,
+     "in": 1.0,
+     "anim": "drop"
+    },
+    {
+     "img": "O03-stomach",
+     "layer": "mid",
+     "x": 700,
+     "y": 1820,
+     "w": 520,
+     "rot": -6,
+     "in": 2.4,
+     "anim": "pop"
+    },
+    {
+     "img": "O04-flame",
+     "layer": "mid",
+     "x": 720,
+     "y": 1840,
+     "w": 230,
+     "in": 5.6,
+     "anim": "pop",
+     "out": 8.6
+    },
+    {
+     "img": "O07-water-drop",
+     "layer": "mid",
+     "x": 760,
+     "y": 1700,
+     "w": 130,
+     "in": 6.4,
+     "anim": "slide_down",
+     "out": 8.6
+    }
+   ],
+   "drawn": [
+    {
+     "kind": "thread",
+     "x": 1600,
+     "y": 1980,
+     "to": [
+      700,
+      1820
+     ],
+     "in": 3.6,
+     "out": 7.6
+    },
+    {
+     "kind": "cross",
+     "x": 720,
+     "y": 1840,
+     "size": 260,
+     "in": 7.9
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "x": 1080,
+     "y": 2350,
+     "zoom": 2.8
+    },
+    {
+     "t": 0.05,
+     "x": 1080,
+     "y": 2350,
+     "zoom": 1,
+     "move": 0.6,
+     "ease": "out"
+    },
+    {
+     "t": 0.9,
+     "x": 1480,
+     "y": 2050,
+     "zoom": 1.2,
+     "move": 0.6
+    },
+    {
+     "t": 2.2,
+     "x": 780,
+     "y": 1890,
+     "zoom": 1.15,
+     "move": 0.6
+    },
+    {
+     "t": 3.4,
+     "x": 1120,
+     "y": 2150,
+     "zoom": 0.8,
+     "move": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": 5.2,
+     "x": 740,
+     "y": 1840,
+     "zoom": 1.35,
+     "move": 0.7
+    },
+    {
+     "t": 7.5,
+     "x": 840,
+     "y": 1920,
+     "zoom": 1.1,
+     "move": 0.7,
+     "ease": "out"
+    },
+    {
+     "t": 8.7,
+     "x": 720,
+     "y": 1820,
+     "zoom": 1.4,
+     "move": 0.7
+    }
+   ]
+  },
+  {
+   "id": "W2",
+   "start": 9.4,
+   "end": 16.0,
+   "backdrop": "S01-stomach-inside",
+   "color": "#AE5510",
+   "size": [
+    2160,
+    3840
+   ],
+   "enter": "zoom",
+   "enter_at": [
+    1080,
+    2400
+   ],
+   "exit": "cut",
+   "objects": [
+    {
+     "img": "O06-food-bits",
+     "layer": "mid",
+     "x": 1080,
+     "y": 2450,
+     "w": 460,
+     "rot": 0,
+     "in": 9.4,
+     "anim": "none"
+    },
+    {
+     "img": "O07-water-drop",
+     "layer": "mid",
+     "x": 1250,
+     "y": 2200,
+     "w": 130,
+     "in": 9.9,
+     "anim": "slide_down"
+    },
+    {
+     "img": "O07-water-drop",
+     "layer": "mid",
+     "x": 920,
+     "y": 2260,
+     "w": 110,
+     "rot": -15,
+     "in": 12.0,
+     "anim": "slide_down"
+    }
+   ],
+   "drawn": [
+    {
+     "kind": "check",
+     "x": 1420,
+     "y": 2700,
+     "size": 200,
+     "in": 10.9
+    },
+    {
+     "kind": "ring",
+     "x": 1080,
+     "y": 2450,
+     "r": 260,
+     "in": 12.4
+    }
+   ],
+   "camera": [
+    {
+     "t": 9.4,
+     "x": 1080,
+     "y": 2400,
+     "zoom": 1.15
+    },
+    {
+     "t": 11.5,
+     "x": 1080,
+     "y": 2400,
+     "zoom": 0.95,
+     "move": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": 13.7,
+     "x": 1080,
+     "y": 2250,
+     "zoom": 1.25,
+     "move": 0.9
+    },
+    {
+     "t": 15.0,
+     "x": 1080,
+     "y": 2150,
+     "zoom": 1.35,
+     "move": 0.8
+    }
+   ]
+  },
+  {
+   "id": "W3",
+   "start": 16.0,
+   "end": 23.5,
+   "backdrop": "B01-teal",
+   "color": "#0B6D71",
+   "size": [
+    2160,
+    3840
+   ],
+   "enter": "cut",
+   "exit": "cut",
+   "objects": [
+    {
+     "img": "O01-thali",
+     "layer": "mid",
+     "x": 1080,
+     "y": 2480,
+     "w": 780,
+     "rot": -4,
+     "in": 16.0,
+     "anim": "none"
+    },
+    {
+     "img": "O02-water-glass",
+     "layer": "mid",
+     "x": 1600,
+     "y": 1980,
+     "w": 300,
+     "in": 16.0,
+     "anim": "none"
+    },
+    {
+     "img": "O03-stomach",
+     "layer": "mid",
+     "x": 700,
+     "y": 1820,
+     "w": 520,
+     "rot": -6,
+     "in": 16.0,
+     "anim": "none"
+    },
+    {
+     "img": "O05-water-jug",
+     "layer": "mid",
+     "x": 1640,
+     "y": 2900,
+     "w": 360,
+     "in": 16.6,
+     "anim": "drop"
+    }
+   ],
+   "drawn": [
+    {
+     "kind": "ring",
+     "x": 700,
+     "y": 1820,
+     "r": 300,
+     "in": 18.4
+    },
+    {
+     "kind": "tag",
+     "text": "SIP SLOWLY",
+     "x": 1600,
+     "y": 2230,
+     "w": 320,
+     "in": 20.2
+    },
+    {
+     "kind": "check",
+     "x": 1600,
+     "y": 1980,
+     "size": 220,
+     "in": 21.0
+    }
+   ],
+   "camera": [
+    {
+     "t": 16.0,
+     "x": 1300,
+     "y": 2300,
+     "zoom": 1.3
+    },
+    {
+     "t": 16.05,
+     "x": 1300,
+     "y": 2350,
+     "zoom": 1.0,
+     "move": 0.7,
+     "ease": "out"
+    },
+    {
+     "t": 17.9,
+     "x": 760,
+     "y": 1890,
+     "zoom": 1.25,
+     "move": 0.7
+    },
+    {
+     "t": 19.8,
+     "x": 1560,
+     "y": 2050,
+     "zoom": 1.3,
+     "move": 0.7
+    },
+    {
+     "t": 21.8,
+     "x": 1120,
+     "y": 2150,
+     "zoom": 0.8,
+     "move": 0.9,
+     "ease": "out"
+    }
+   ]
+  }
+ ],
+ "captions": [
+  {
+   "t": 4.0,
+   "label": "THE MYTH",
+   "accent": "PUTS OUT THE FIRE",
+   "accent_t": 6.4,
+   "color": "gold"
+  },
+  {
+   "t": 8.0,
+   "label": "THE TRUTH",
+   "accent": "NOT REALLY",
+   "accent_t": 8.6,
+   "color": "pink"
+  },
+  {
+   "t": 10.0,
+   "label": "DIGESTIVE JUICES",
+   "accent": "STAY STRONG",
+   "accent_t": 10.9,
+   "color": "cyan"
+  },
+  {
+   "t": 12.2,
+   "label": "SOFTENS FOOD",
+   "accent": "HELPS IT MOVE",
+   "accent_t": 14.2,
+   "color": "cyan"
+  },
+  {
+   "t": 16.6,
+   "label": "TOO MUCH AT ONCE",
+   "accent": "HEAVY STOMACH",
+   "accent_t": 18.4,
+   "color": "pink"
+  },
+  {
+   "t": 20.2,
+   "label": "SIP",
+   "accent": "SLOWLY",
+   "accent_t": 20.9,
+   "color": "gold"
+  },
+  {
+   "t": 22.0,
+   "label": "TELL US",
+   "accent": "IN THE COMMENTS",
+   "accent_t": 22.5,
+   "color": "gold"
+  }
+ ],
+ "sfx": [
+  {
+   "t": 1.4,
+   "kind": "thud",
+   "vol": 0.6
+  },
+  {
+   "t": 2.4,
+   "kind": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 5.6,
+   "kind": "pop",
+   "vol": 0.4
+  },
+  {
+   "t": 7.9,
+   "kind": "buzz",
+   "vol": 0.5
+  },
+  {
+   "t": 9.4,
+   "kind": "whoosh",
+   "vol": 0.8
+  },
+  {
+   "t": 10.9,
+   "kind": "ding",
+   "vol": 0.5
+  },
+  {
+   "t": 17.0,
+   "kind": "thud",
+   "vol": 0.6
+  },
+  {
+   "t": 21.0,
+   "kind": "ding",
+   "vol": 0.5
+  }
+ ]
+}
