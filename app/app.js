@@ -207,7 +207,8 @@ async function applyPlan(plan) {
   renderCards();
   markDone();
   rebuildSfx();
-  editor.render();
+  editor.clear();
+  if (state.editing) editor.render();
 }
 
 $('parsePlan').addEventListener('click', async () => {
@@ -398,7 +399,7 @@ $('play').addEventListener('click', () => {
 });
 $('seek').addEventListener('input', (e) => {
   seekTo((Number(e.target.value) / 1000) * renderer.duration());
-  editor.follow(state.t);
+  if (state.editing) editor.follow(state.t);
 });
 $('quality').addEventListener('change', () => { sizeRenderer(); drawNow(); });
 
@@ -411,7 +412,7 @@ function loop(now) {
     state.t = state.audioBlob && !audio.paused ? audio.currentTime : state.t + dt;
     if (state.t >= d) { state.t = d; setPlaying(false); }
     drawNow();
-    editor.follow(state.t);
+    if (state.editing) editor.follow(state.t);
   }
   requestAnimationFrame(loop);
 }
@@ -449,11 +450,17 @@ function commitEdit() {
   rebuildSfx();
   drawNow();
 }
-const editor = createEditor($('editor'), {
+const editor = createEditor({ timeline: $('timeline'), props: $('props'), canvas: renderer.canvas, tools: $('tlTools') }, {
   plan: () => state.plan,
   commit: commitEdit,
   time: () => state.t,
   seek: (t) => { seekTo(t); },
+  pause: () => { if (state.playing) setPlaying(false); },
+  live: () => { renderer.setPlan(state.plan); drawNow(); },
+  duration: () => renderer.duration(),
+  thumb: (id) => state.thumbs.get(id) || '',
+  audioBlob: () => state.audioBlob,
+  toast,
   reset: async () => {
     const raw = await store.get('plan');
     await store.del('planEdit');
@@ -462,13 +469,24 @@ const editor = createEditor($('editor'), {
     renderer.setPlan(state.plan);
       rebuildSfx();
     drawNow();
-    editor.render();
+    if (state.editing) editor.render();
     toast('Claude वाला plan वापस आ गया');
   },
   resetSfx: () => { state.plan.sfx = autoSfx(state.plan); commitEdit(); toast('SFX दोबारा लग गए'); },
   sfxVol: () => state.sfxVol,
   setSfxVol: (v) => { state.sfxVol = v; store.set('sfxVol', v); rebuildSfx(); },
 });
+function setEditing(on) {
+  state.editing = on;
+  document.body.classList.toggle('editing', on);
+  $('timeline').hidden = !on;
+  $('props').hidden = !on;
+  $('tlTools').hidden = !on;
+  $('editToggle').textContent = on ? '✓ Done' : '✂️ Edit';
+  if (on) { if (!state.plan) { toast('पहले Scene Plan डालें'); setEditing(false); return; } editor.render(); }
+  else drawNow();
+}
+$('editToggle').addEventListener('click', () => setEditing(!state.editing));
 
 // ------------------------------------------------------------------ export
 let wakeLock = null;
@@ -587,7 +605,3 @@ $('demoBtn').addEventListener('click', async () => {
   }
   go(step || 1);
 })();
-$('layersBox').addEventListener('toggle', (e) => {
-  document.body.classList.toggle('editing', e.target.open);
-  if (e.target.open) editor.render();
-});
